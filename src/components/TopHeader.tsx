@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import type { UserScenario } from "../types";
 import NotificationBell from "./mcp/NotificationBell";
+import { useMcpAwareness } from "../data/mcpAwareness";
 
 interface TopHeaderProps {
   scenario: UserScenario;
@@ -86,6 +87,7 @@ export default function TopHeader({
     prevCreditEdu.current = creditEducationOpen;
   }, [creditEducationOpen]);
 
+  const mcpOn = useMcpAwareness().preset !== "off";
   const isCredit = scenario === "subscriber-credit" || scenario === "subscriber-credit-0";
   const showPromptAllowance = promptsRemaining > 0;
   const promptPct = Math.max(0, (promptsRemaining / freePromptsTotal) * 100);
@@ -179,7 +181,8 @@ export default function TopHeader({
       )}
 
       {/* ── Notification center (bell) ─────────────────────────────── */}
-      <NotificationBell suppressSpotlight={suppressSpotlight} />
+      {/* The bell belongs to the MCP awareness concepts; the NLP header (Figma) has none. */}
+      {mcpOn && <NotificationBell suppressSpotlight={suppressSpotlight} />}
 
       {/* ── Profile avatar + dropdown ─────────────────────────────────── */}
       <div ref={avatarRef} className="relative">

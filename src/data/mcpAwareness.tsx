@@ -13,12 +13,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
  */
 
 export type McpConcept = "A" | "B" | "C" | "D" | "E" | "F";
-export type McpPreset = "launch" | McpConcept;
+export type McpPreset = "off" | "launch" | McpConcept;
 export type McpStatus = "active" | "dismissed" | "engaged";
 /** Where a CTA / dismiss came from (the PRD's source parameter for metrics). */
 export type McpSource = "notification_center" | "bell_spotlight" | "saved_lists_banner" | "search_home_banner" | "export_toast" | "whats_new" | "settings_nav";
 
 export const PRESETS: { id: McpPreset; label: string; hint: string }[] = [
+  { id: "off", label: "Off", hint: "No MCP awareness surfaces (the product as it is today)." },
   { id: "launch", label: "Launch set · A + B", hint: "Recommended. Bell spotlight once, pinned item stays in the bell." },
   { id: "A", label: "A · Notification center", hint: "Pinned “New in Salesgenie” item. Open the bell." },
   { id: "B", label: "B · Bell spotlight", hint: "One-time callout on the bell (leaves A behind)." },
@@ -28,8 +29,9 @@ export const PRESETS: { id: McpPreset; label: string; hint: string }[] = [
   { id: "F", label: "F · Landing + New chip", hint: "Settings › Connections › MCP connector." },
 ];
 
-/** Concepts that are live for each preset. F (the landing page + New chip) is always on. */
+/** Concepts that are live for each preset. F (the landing page + New chip) is on in every preset except Off. */
 const PRESET_CONCEPTS: Record<McpPreset, McpConcept[]> = {
+  off: [],
   launch: ["A", "B", "F"],
   A: ["A", "F"],
   B: ["A", "B", "F"],
@@ -48,8 +50,9 @@ interface Persisted {
   itemRead: boolean;
 }
 
-const KEY = "sg-mcp-awareness-v1";
-const DEFAULT: Persisted = { preset: "launch", status: "active", seen: [], itemRead: false };
+// v2: the unified prototype starts with awareness Off.
+const KEY = "sg-mcp-awareness-v2";
+const DEFAULT: Persisted = { preset: "off", status: "active", seen: [], itemRead: false };
 
 function load(): Persisted {
   try {

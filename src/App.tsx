@@ -21,7 +21,8 @@ import {
 } from "./data/dataset";
 import WelcomeModal from "./components/WelcomeModal";
 
-import ScenarioLaunchView from "./views/ScenarioLaunchView";
+import ScenarioFab from "./components/ScenarioFab";
+import { SAMPLE_PROMPT, SLOW_PROMPT, type ScenarioJumpId } from "./data/prototypeScenarios";
 import LandingView from "./views/LandingView";
 import ResultsView from "./views/ResultsView";
 import ManualSearchView, { type SearchSnapshot } from "./views/ManualSearchView";
@@ -36,7 +37,6 @@ import SubscriptionCheckoutView from "./views/SubscriptionCheckoutView";
 import AdminView from "./views/AdminView";
 import { useMcpAwareness } from "./data/mcpAwareness";
 import SettingsSheet from "./components/mcp/SettingsSheet";
-import AwarenessDemoSwitcher from "./components/mcp/AwarenessDemoSwitcher";
 import { ExportStartedToast, McpWhatsNewCard } from "./components/mcp/McpSurfaces";
 
 function getInitialPrompts(scenario: UserScenario): number {
@@ -71,9 +71,8 @@ function isFreemiumScenario(s: UserScenario) {
 export default function App() {
   const [scenario, setScenario] = useState<UserScenario>("freemium-20");
   // ?view=pricing opens Pricing directly (shareable link for reviews).
-  const [view, setView] = useState<View>(() =>
-    new URLSearchParams(window.location.search).get("view") === "pricing" ? "plans" : "scenario-launch",
-  );
+  // The prototype opens like production: a new freemium user sees the welcome, then Smart Search home.
+  const [view, setView] = useState<View>("landing");
   const [activeTab, setActiveTab] = useState<ActiveTab>("business");
   const [promptsRemaining, setPromptsRemaining] = useState(getInitialPrompts("freemium-20"));
   const [creditsRemaining, setCreditsRemaining] = useState(getInitialCredits("freemium-20"));
@@ -95,7 +94,11 @@ export default function App() {
   const [searchDataset, setSearchDataset] = useState<ActiveTab>("business");
   const [milestoneModalOpen, setMilestoneModalOpen] = useState(false);
   const [creditEducationOpen, setCreditEducationOpen] = useState(false);
-  const [welcomeModalOpen, setWelcomeModalOpen] = useState(false);
+  // ?view=pricing (shareable review link) skips the welcome and opens Pricing.
+  const pricingLink = new URLSearchParams(window.location.search).get("view") === "pricing";
+  const [welcomeModalOpen, setWelcomeModalOpen] = useState(!pricingLink);
+  /** Last scenario opened from the floating Scenarios button. */
+  const [fabCurrent, setFabCurrent] = useState<ScenarioJumpId | null>(null);
 
   const [freeTotal, setFreeTotal] = useState(20);
   const reservedCredits = getReservedCredits(scenario);
@@ -104,7 +107,7 @@ export default function App() {
   /** The list Pricing / list checkout is about (search, saved list or NLP results). Null for plain "See options". */
   const [listPurchaseContext, setListPurchaseContext] = useState<ListPurchaseContext | null>(null);
   /** Pricing sheet open over the current view. */
-  const [pricingOpen, setPricingOpen] = useState(false);
+  const [pricingOpen, setPricingOpen] = useState(pricingLink);
   /** Where checkout's back arrow goes, and whether it reopens the pricing sheet. */
   const [checkoutOrigin, setCheckoutOrigin] = useState<{ view: View; fromPricing: boolean }>({ view: "landing", fromPricing: false });
   /** "Build my list" on Buy list → Search for leads; See options then recommends Buy list. */
@@ -216,6 +219,151 @@ export default function App() {
     setView("landing");
   }
 
+  /** Puts the account in a scenario's state, with every overlay closed and no conversation. */
+  function setupAccount(s: UserScenario, prompts = getInitialPrompts(s)) {
+    endSmartSearchConversation();
+    setScenario(s);
+    setPromptsRemaining(prompts);
+    setFreeTotal(20);
+    setCreditsRemaining(getInitialCredits(s));
+    setListSaved(false);
+    setJustSavedListName(null);
+    setFreePromptsJustExhausted(false);
+    setSkipAnimation(false);
+    setListPurchaseContext(null);
+    setPricingOpen(false);
+    setBuildListIntent(false);
+    setLastSearch(null);
+    setManualSearchKey((k) => k + 1);
+    setSavedLists(INITIAL_SAVED_LISTS);
+    setOpenListId(null);
+    setHistoryOpen(false);
+    setFeedbackModalOpen(false);
+    setCreditConfirmOpen(false);
+    setSaveListModalOpen(false);
+    setSaveCoachOpen(false);
+    setMilestoneModalOpen(false);
+    setCreditEducationOpen(false);
+    setWelcomeModalOpen(false);
+    mcp.closeSettings();
+    setActiveTab("business");
+    setSearchDataset("business");
+  }
+
+  /** Opens a Smart Search conversation on `prompt` (prompt already counted). */
+  function openResult(prompt: string, instant: boolean) {
+    setSkipAnimation(instant);
+    beginSmartSearchConversation(prompt);
+    setSearchDataset(inferSearchDataset(prompt));
+    setView("results");
+  }
+
+  const SAMPLE_SEARCH: SearchSnapshot = { term: "Restaurants", kind: "industry" };
+  const SAMPLE_SEARCH_RECORDS = 37_610;
+
+  function jumpTo(id: ScenarioJumpId) {
+    setFabCurrent(id === "reset" ? null : id);
+    const list = INITIAL_SAVED_LISTS[0];
+    switch (id) {
+      case "reset":
+      case "nlp-3.1":
+        clearSavedListEducation();
+        setupAccount("freemium-20", 20);
+        setWelcomeModalOpen(true);
+        setView("landing");
+        return;
+      case "nlp-3.2":
+      case "nlp-3.3":
+      case "nlp-3.5":
+        setupAccount("freemium-20", 19);
+        if (id === "nlp-3.3") clearSavedListEducation();
+        openResult(SAMPLE_PROMPT, true);
+        return;
+      case "nlp-3.4":
+        setupAccount("freemium-20", 19);
+        setView("saved-lists");
+        return;
+      case "nlp-3.6":
+        setupAccount("freemium-5");
+        setView("landing");
+        return;
+      case "nlp-3.7":
+        setupAccount("freemium-0");
+        setView("landing");
+        return;
+      case "nlp-3.8":
+        setupAccount("freemium-5", 0);
+        setFreePromptsJustExhausted(true);
+        openResult(SAMPLE_PROMPT, false);
+        return;
+      case "nlp-4.1":
+        setupAccount("subscriber-free", 20);
+        setWelcomeModalOpen(true);
+        setView("landing");
+        return;
+      case "nlp-4.2":
+        setupAccount("subscriber-free", 5);
+        setView("landing");
+        return;
+      case "nlp-4.3":
+        setupAccount("subscriber-credit");
+        setView("landing");
+        return;
+      case "nlp-4.4":
+        setupAccount("subscriber-credit-0");
+        setView("landing");
+        return;
+      case "nlp-07":
+        setupAccount("freemium-20", 19);
+        openResult(SLOW_PROMPT, false);
+        return;
+      case "nlp-09":
+        setupAccount("freemium-20", 19);
+        setView("manual-search");
+        return;
+      case "nlp-10":
+        setupAccount("freemium-20", 19);
+        setView("admin");
+        return;
+      case "pricing-s1":
+      case "pricing-s1b":
+        setupAccount("freemium-20", 19);
+        setView("landing");
+        setPricingOpen(true);
+        return;
+      case "pricing-s2":
+      case "pricing-s5":
+        setupAccount("freemium-20", 19);
+        setOpenListId(list.id);
+        setView("saved-lists");
+        if (id === "pricing-s5") {
+          setSelectedPlan("pro");
+          setSelectedBilling("annual");
+          setListPurchaseContext(listContext("saved-list", list.name, list.records, false));
+          setCheckoutOrigin({ view: "saved-lists", fromPricing: true });
+          setView("subscription-checkout");
+        }
+        return;
+      case "pricing-s3a":
+      case "pricing-s4a":
+      case "pricing-s4c":
+        setupAccount(id === "pricing-s3a" ? "freemium-20" : "freemium-activating", 19);
+        setLastSearch(SAMPLE_SEARCH);
+        if (id === "pricing-s4a") setView("manual-search");
+        else openExport(SAMPLE_SEARCH.term, SAMPLE_SEARCH_RECORDS, "manual-search");
+        return;
+      case "pricing-s3b":
+      case "pricing-s4b":
+        setupAccount(id === "pricing-s3b" ? "freemium-20" : "freemium-activating", 19);
+        setOpenListId(list.id);
+        if (id === "pricing-s3b") openExport(list.name, list.records, "saved-lists");
+        else setView("saved-lists");
+        return;
+      default:
+        return;
+    }
+  }
+
   function handleLogout() {
     clearSavedListEducation();
     setSaveCoachOpen(false);
@@ -227,7 +375,7 @@ export default function App() {
     setActiveTab("business");
     setListPurchaseContext(null);
     setFreePromptsJustExhausted(false);
-    setView("scenario-launch");
+    jumpTo("reset");
   }
 
   // Landing-page submits. subscriber-credit spends silently (ambient model);
@@ -338,11 +486,6 @@ export default function App() {
 
   function renderContent() {
     switch (view) {
-      case "scenario-launch":
-        return (
-          <ScenarioLaunchView onSelectScenario={applyScenario} onAdminControls={() => setView("admin")} />
-        );
-
       case "landing":
         return (
           <LandingView
@@ -518,7 +661,7 @@ export default function App() {
       case "admin":
         return (
           <AdminView
-            onBack={() => setView("scenario-launch")}
+            onBack={() => setView("landing")}
             onToast={(message) => setToast({ message, type: "success" })}
           />
         );
@@ -526,18 +669,6 @@ export default function App() {
       default:
         return null;
     }
-  }
-
-  // Full-page experience: scenario picker has no app shell
-  if (view === "scenario-launch") {
-    return (
-      <>
-        {renderContent()}
-        {toast && (
-          <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />
-        )}
-      </>
-    );
   }
 
   return (
@@ -727,7 +858,7 @@ export default function App() {
       {mcp.settingsOpen && <SettingsSheet />}
       {exportToast && <ExportStartedToast {...exportToast} onClose={() => setExportToast(null)} />}
       <McpWhatsNewCard suppressed={!awarenessCalm} />
-      <AwarenessDemoSwitcher />
+      <ScenarioFab current={fabCurrent} onJump={jumpTo} designOptions={[]} />
     </div>
   );
 }

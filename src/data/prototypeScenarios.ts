@@ -1,0 +1,108 @@
+/**
+ * Prototype-only: every scenario a reviewer can jump to from the floating Scenarios button.
+ * Groups and labels follow the Figma handoff pages:
+ *  - NLP: NXG v1.5 › "🎉 Final Delivery" (sections 02–10)
+ *  - Pricing: Genie (Tiger team) › "Pricing - Delivery 🚚 2" (flows S1–S6)
+ * `ready: false` items are listed but not wired yet (shown as "Soon").
+ */
+
+export type ScenarioJumpId =
+  | "reset"
+  | "nlp-3.1"
+  | "nlp-3.2"
+  | "nlp-3.3"
+  | "nlp-3.4"
+  | "nlp-3.5"
+  | "nlp-3.6"
+  | "nlp-3.7"
+  | "nlp-3.8"
+  | "nlp-4.1"
+  | "nlp-4.2"
+  | "nlp-4.3"
+  | "nlp-4.4"
+  | "nlp-05"
+  | "nlp-06"
+  | "nlp-07"
+  | "nlp-08"
+  | "nlp-09"
+  | "nlp-10"
+  | "pricing-s1"
+  | "pricing-s1b"
+  | "pricing-s2"
+  | "pricing-s3a"
+  | "pricing-s3b"
+  | "pricing-s4a"
+  | "pricing-s4b"
+  | "pricing-s4c"
+  | "pricing-s5"
+  | "pricing-s6";
+
+export interface ScenarioItem {
+  id: ScenarioJumpId;
+  /** Figma number, e.g. "3.1" or "S2". */
+  code: string;
+  label: string;
+  /** Where it opens / what state it sets. */
+  hint: string;
+  ready: boolean;
+}
+
+export interface ScenarioGroup {
+  title: string;
+  items: ScenarioItem[];
+}
+
+export const SCENARIO_GROUPS: ScenarioGroup[] = [
+  {
+    title: "Freemium",
+    items: [
+      { id: "nlp-3.1", code: "3.1", label: "New user — first search", hint: "Welcome, 20 of 20 free prompts, Smart Search home", ready: true },
+      { id: "nlp-3.2", code: "3.2", label: "Feedback on a result", hint: "A result is open, 19 of 20 prompts", ready: true },
+      { id: "nlp-3.3", code: "3.3", label: "Saving the generated list", hint: "A result is open; use Save list", ready: true },
+      { id: "nlp-3.4", code: "3.4", label: "Saved lists", hint: "Business saved lists", ready: true },
+      { id: "nlp-3.5", code: "3.5", label: "Upgrade / purchase entry points", hint: "A result is open; See options, Buy list", ready: true },
+      { id: "nlp-3.6", code: "3.6", label: "5 or fewer prompts left", hint: "5 of 20 free prompts", ready: true },
+      { id: "nlp-3.7", code: "3.7", label: "Prompts exhausted — new conversation", hint: "0 of 20, Smart Search home", ready: true },
+      { id: "nlp-3.8", code: "3.8", label: "Prompts exhausted — mid-conversation", hint: "The last free prompt was just used", ready: true },
+    ],
+  },
+  {
+    title: "Subscriber",
+    items: [
+      { id: "nlp-4.1", code: "4.1", label: "New subscriber — first search", hint: "Welcome, 20 free prompts", ready: true },
+      { id: "nlp-4.2", code: "4.2", label: "Existing subscriber", hint: "5 of 20 free prompts left", ready: true },
+      { id: "nlp-4.3", code: "4.3", label: "Subscriber using credits", hint: "Free prompts used, 30 credits", ready: true },
+      { id: "nlp-4.4", code: "4.4", label: "Credits exhausted", hint: "No prompts, no credits", ready: true },
+    ],
+  },
+  {
+    title: "Smart Search states",
+    items: [
+      { id: "nlp-05", code: "05", label: "Conversation naming", hint: "Untitled → rename → auto-named", ready: false },
+      { id: "nlp-06", code: "06", label: "Loading & returning to a conversation", hint: "First prompt loading, returning, typing while busy", ready: false },
+      { id: "nlp-07", code: "07", label: "Slow response — progressive timeout", hint: "Runs a nationwide search (~15s, ~60s, ~3 min)", ready: true },
+      { id: "nlp-08", code: "08", label: "Model guidance — result counts", hint: "Low and high result counts", ready: false },
+      { id: "nlp-09", code: "09", label: "Manual Search ↔ Smart Search", hint: "Manual Search with the switch", ready: true },
+      { id: "nlp-10", code: "10", label: "Internal admin", hint: "Superadmin: NLP on/off, free prompts", ready: true },
+    ],
+  },
+  {
+    title: "Pricing",
+    items: [
+      { id: "pricing-s1", code: "S1", label: "Left nav See options → Pricing → Subscription", hint: "Freemium home, pricing open", ready: true },
+      { id: "pricing-s1b", code: "S1b", label: "Build my list → Search → Buy list recommended", hint: "Pricing open; use Build my list", ready: true },
+      { id: "pricing-s2", code: "S2", label: "Saved list → See options → Pricing", hint: "A saved list with the See options banner", ready: true },
+      { id: "pricing-s3a", code: "S3A", label: "Search → Export → Upgrade account", hint: "Export configuration from a search", ready: true },
+      { id: "pricing-s3b", code: "S3B", label: "Saved list → Export → Upgrade account", hint: "Export configuration from a saved list", ready: true },
+      { id: "pricing-s4a", code: "S4A", label: "Activating — Search → Buy List", hint: "Subscription activating, search results", ready: true },
+      { id: "pricing-s4b", code: "S4B", label: "Activating — Saved list → Buy List", hint: "Subscription activating, saved list", ready: true },
+      { id: "pricing-s4c", code: "S4C", label: "Activating — Export configuration", hint: "Subscription activating, export", ready: true },
+      { id: "pricing-s5", code: "S5", label: "Back / change plan from checkout", hint: "Pro annual checkout from a saved list", ready: true },
+      { id: "pricing-s6", code: "S6", label: "Settings › Subscription → Upgrade account", hint: "Pricing inside the Settings drawer", ready: false },
+    ],
+  },
+];
+
+/** Prompt used when a scenario opens straight on a result (matches the Figma result screens). */
+export const SAMPLE_PROMPT = "Show healthcare businesses in California with verified contacts";
+export const SLOW_PROMPT = "Show healthcare businesses nationwide with verified contacts";
