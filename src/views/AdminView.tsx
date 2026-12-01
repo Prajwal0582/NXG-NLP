@@ -192,7 +192,7 @@ function PrototypeSwitcher({
   const current = page === "account-settings" ? settingsVariant : creditsVariant;
 
   return (
-    <div className="fixed bottom-4 right-4 z-40 rounded-lg border border-g-gray-200 bg-g-white p-3 shadow-[0px_4px_8px_-2px_rgba(16,24,40,0.1),0px_2px_4px_-2px_rgba(16,24,40,0.06)]">
+    <div className="fixed bottom-20 right-5 z-40 rounded-lg border border-g-gray-200 bg-g-white p-3 shadow-[0px_4px_8px_-2px_rgba(16,24,40,0.1),0px_2px_4px_-2px_rgba(16,24,40,0.06)]">
       <p className="mb-2 text-xs font-medium leading-[18px] text-g-gray-500">Prototype option</p>
       <div className="flex gap-1 rounded-lg bg-g-gray-100 p-0.5">
         {options.map((o) => (

@@ -61,7 +61,7 @@ export default function ScenarioFab({ current, onJump, designOptions }: Scenario
   }
 
   return (
-    <div ref={panelRef} className="fixed bottom-5 right-5 z-[80] flex flex-col items-end gap-3">
+    <div ref={panelRef} className="fixed bottom-4 right-4 z-[80] flex flex-col items-end gap-3">
       {open && (
         <div
           role="dialog"
@@ -198,10 +198,11 @@ export default function ScenarioFab({ current, onJump, designOptions }: Scenario
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex h-11 items-center gap-2 rounded-full bg-g-gray-800 pl-4 pr-5 text-sm font-medium text-white shadow-[0px_12px_16px_-4px_rgba(16,24,40,0.18),0px_4px_6px_-2px_rgba(16,24,40,0.08)] transition-colors hover:bg-g-gray-700"
+        aria-label="Scenarios"
+        title="Prototype scenarios"
+        className="group flex size-11 items-center justify-center rounded-full bg-g-gray-800 text-white shadow-[0px_12px_16px_-4px_rgba(16,24,40,0.18),0px_4px_6px_-2px_rgba(16,24,40,0.08)] transition-colors hover:bg-g-gray-700"
       >
-        <FontAwesomeIcon icon={open ? faXmark : faLayerGroup} className="text-sm" />
-        Scenarios
+        <FontAwesomeIcon icon={open ? faXmark : faLayerGroup} className="text-base" />
       </button>
     </div>
   );
