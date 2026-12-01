@@ -5,6 +5,7 @@ import {
   faCartShopping,
   faCoins,
   faDatabase,
+  faGift,
   faPhone,
   faTag,
   faUser,
@@ -958,34 +959,14 @@ function PlanPriceV3({
     : planId === "team"
       ? "5 seats, billed monthly on an annual contract."
       : "Per seat, billed monthly on an annual contract.";
-  const credits = `${fmtNumber(v.included + v.bonus)} credits${annual ? "/yr" : "/mo"}`;
-
-  const summary =
-    planId === "basic"
-      ? {
-          icon: faCoins,
-          title: "No credits included",
-          points: [
-            `Buy credits in-app as you need them, at ${fmtRate(PAYG_CREDIT_RATE)} per credit`,
-            "Credits power exports, email unlocks, campaigns, MCP and CRM integrations.",
-          ],
-        }
-      : {
-          icon: faUsers,
-            // Credits are tied to seats today (100/user/month), so say "across 5 users", not "shared".
-            title: `${credits} across 5 users`,
-            // Same 6,000 credits as Pro, so the same extra saving.
-            chip: annual
-              ? `Save extra ${fmtMoney((v.included + v.bonus) * PAYG_CREDIT_RATE - v.difference)}`
-              : `Save ${fmtMoney((v.included + v.bonus) * PAYG_CREDIT_RATE - v.difference)}/mo`,
-            points: [
-              "Credits power exports, email unlocks, campaigns, MCP and CRM integrations.",
-              <>
-                Need more seats?{" "}
-                <TalkToSalesLink label="Talk to sales →" onClick={onTalkToSales} sent={salesRequested} />
-              </>,
-            ],
-          };
+  const summary = {
+    icon: faCoins,
+    title: "No credits included",
+    points: [
+      `Buy credits in-app as you need them, at ${fmtRate(PAYG_CREDIT_RATE)} per credit`,
+      "Credits power exports, email unlocks, campaigns, MCP and CRM integrations.",
+    ],
+  };
 
   return (
     <div className="flex flex-col">
@@ -1014,41 +995,79 @@ function PlanPriceV3({
       ) : (
         <p className="mt-1 text-xs leading-[18px] text-[#475467]">{billingNote}</p>
       )}
-      {planId === "pro" ? <ProCreditSummary billing={billing} /> : <CreditSummary {...summary} />}
+      {planId === "basic" ? (
+        <CreditSummary {...summary} />
+      ) : (
+        <PlanCreditBox
+          planId={planId}
+          billing={billing}
+          extra={
+            planId === "team" ? (
+              <>
+                Need more seats? <TalkToSalesLink label="Talk to sales →" onClick={onTalkToSales} sent={salesRequested} />
+              </>
+            ) : undefined
+          }
+        />
+      )}
     </div>
   );
 }
 
-/** Option B3 (Pro) — credits headline (incl. annual bonus) with a Save chip, and what credits power. */
-function ProCreditSummary({ billing }: { billing: PricingLayoutProps["billing"] }) {
+/**
+ * Pro / Team credit box (Figma "Pricing - Delivery 2", Plan card · Credit box, option 1):
+ * icon + saving tag, credits headline on its own line (Team: "across 5 users" caption),
+ * a green "+ 1,000 bonus credits" chip on annual, a divider, then the bullets.
+ */
+function PlanCreditBox({
+  planId,
+  billing,
+  extra,
+}: {
+  planId: "pro" | "team";
+  billing: PricingLayoutProps["billing"];
+  extra?: ReactNode;
+}) {
   const v = creditValue(billing);
   const annual = billing === "annual";
-  const total = v.included + v.bonus;
-  const saving = total * PAYG_CREDIT_RATE - v.difference;
+  // Same credits on Pro and Team, so the same extra saving; it counts the bonus credits.
+  const saving = (v.included + v.bonus) * PAYG_CREDIT_RATE - v.difference;
+  const bullets: ReactNode[] = ["Credits power exports, email unlocks, campaigns, MCP and CRM integrations."];
+  if (extra) bullets.push(extra);
   return (
-    <div className="mt-4 flex flex-col gap-2 rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-3">
-      <div className="flex items-start gap-2">
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center text-[#008DC3]" aria-hidden>
-          <FontAwesomeIcon icon={faCoins} className="text-[14px]" />
-        </span>
-        <p className="min-w-0 flex-1 text-sm font-semibold leading-5 text-[#1D2939]">
-          {fmtNumber(total)} credits{annual ? "/yr" : "/mo"}
-          {annual && v.bonus > 0 && (
-            <span className="block text-xs font-medium leading-[18px] text-[#667085]">
-              (incl. {fmtNumber(v.bonus)} annual bonus)
+    <div className="mt-4 flex flex-col gap-2 rounded-lg border border-[#EAECF0] bg-[#F9FAFB] p-3">
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <span className="flex size-5 items-center justify-center text-[#008DC3]" aria-hidden>
+            <FontAwesomeIcon icon={planId === "team" ? faUsers : faCoins} className="text-[14px]" />
+          </span>
+          <span className="flex h-5 items-center rounded-md bg-[#0D7867] px-1.5 text-xs font-semibold leading-[18px] text-white">
+            {annual ? `Save extra ${fmtMoney(saving)}` : `Save ${fmtMoney(saving)}/mo`}
+          </span>
+        </div>
+        <div className="flex flex-col">
+          <p className="text-base font-semibold leading-6 text-[#1D2939]">
+            {fmtNumber(v.included)} credits{annual ? "/yr" : "/mo"}
+          </p>
+          {planId === "team" && <p className="text-xs leading-[18px] text-[#667085]">across 5 users</p>}
+        </div>
+        {annual && v.bonus > 0 && (
+          <span className="flex w-fit items-center gap-1.5 rounded-full border border-[#CDE9E0] bg-[#F2F9F7] px-2 py-[3px] text-xs font-semibold leading-[18px] text-[#0D7867]">
+            <FontAwesomeIcon icon={faGift} className="text-[12px]" aria-hidden />+ {fmtNumber(v.bonus)} bonus credits
+          </span>
+        )}
+      </div>
+      <div className="h-px w-full bg-[#EAECF0]" />
+      <ul className="flex flex-col gap-1">
+        {bullets.map((b, i) => (
+          <li key={i} className="flex items-start gap-2 text-xs leading-[18px] text-[#475467]">
+            <span className="flex h-[18px] w-5 shrink-0 items-center justify-center" aria-hidden>
+              <span className="size-1.5 rounded-full bg-[#008DC3]" />
             </span>
-          )}
-        </p>
-        <span className="shrink-0 rounded-md bg-[#0D7867] px-1.5 text-xs font-semibold leading-5 text-white">
-          {annual ? `Save extra ${fmtMoney(saving)}` : `Save ${fmtMoney(saving)}/mo`}
-        </span>
-      </div>
-      <div className="flex items-start gap-2 text-xs leading-[18px] text-[#475467]">
-        <span className="flex h-[18px] w-5 shrink-0 items-center justify-center" aria-hidden>
-          <span className="size-1.5 rounded-full bg-[#008DC3]" />
-        </span>
-        <p className="min-w-0">Credits power exports, email unlocks, campaigns, MCP and CRM integrations.</p>
-      </div>
+            <span className="min-w-0">{b}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

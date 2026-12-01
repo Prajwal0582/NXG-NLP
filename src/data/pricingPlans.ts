@@ -83,7 +83,7 @@ export const PLANS: PlanDefinition[] = [
     includedItems: [
       { label: "Weekly data refresh" },
       { label: "Customer profile analysis" },
-      { label: "Dedicated advisor & expert guidance" },
+      { label: "Dedicated support" },
       { label: "Direct mail campaigns", info: true },
     ],
     notIncludedTitle: "Not Included",
@@ -138,7 +138,7 @@ export const PLANS: PlanDefinition[] = [
         children: [
           { label: "Weekly data refresh" },
           { label: "Customer profile analysis" },
-          { label: "Dedicated advisor & expert guidance" },
+          { label: "Dedicated support" },
           { label: "Direct mail campaigns", info: true },
         ],
       },
@@ -205,7 +205,7 @@ export const PLANS: PlanDefinition[] = [
       { label: "Priority account support" },
       { label: "On-demand additional licenses" },
       { label: "Team collaboration" },
-      { label: "Dedicated onboarding support" },
+      { label: "Dedicated advisor & expert guidance" },
     ],
     addons: [
       { label: "Consumer cellphone", info: true },
@@ -329,7 +329,7 @@ export const COMPARE_SECTIONS: { title: string; rows: CompareRow[] }[] = [
     title: "Customer success",
     rows: [
       { label: "Training & support", basic: true, pro: true, team: true },
-      { label: "Dedicated advisor", basic: true, pro: true, team: true },
+      { label: "Dedicated advisor", basic: false, pro: false, team: true },
     ],
   },
 ];
@@ -347,7 +347,7 @@ export const ADDON_ROWS = [
   },
   {
     title: "Consumer cellphones",
-    description: "",
+    description: "Access mobile phone numbers associated with U.S. consumers and households, where available and permitted.",
     detail: "Talk to a rep to get more details.",
   },
 ];

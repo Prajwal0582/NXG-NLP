@@ -36,8 +36,8 @@ export const groupsPlans = (o: PricingOption) => o === "b3";
 /** Options without the "Tell us your goal" picker (no auto-recommended plan). */
 export const hidesGoalPicker = (o: PricingOption) => o === "b3";
 
-/** Phase 1 ships without the 1,000 annual bonus credits (set to 1000 when phase 2 lands). */
-export const ANNUAL_BONUS_CREDITS = 0;
+/** 1,000 bonus credits on Pro / Team annual (Surbhi, Dec 1); shown separately, never added into the headline. */
+export const ANNUAL_BONUS_CREDITS = 1000;
 
 /** Ad hoc (pay-as-you-go) credit rate available to Basic users. */
 export const PAYG_CREDIT_RATE = 0.15;
@@ -54,7 +54,7 @@ export function creditValue(billing: BillingPeriod) {
   const proPrice = planPrice("pro", billing);
   return {
     included,
-    /** Annual bonus credits — phase 2 (needs NXG ↔ OES automation); not shown in phase 1. */
+    /** Annual bonus credits (Pro / Team annual only). */
     bonus: billing === "annual" ? ANNUAL_BONUS_CREDITS : 0,
     basicPrice,
     proPrice,
