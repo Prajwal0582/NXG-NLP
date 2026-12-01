@@ -6,6 +6,8 @@ interface SaveListModalProps {
   searchDataset: ActiveTab;
   navDataset: ActiveTab;
   isFirstSave: boolean;
+  /** Pre-filled name (Manual Search uses the search term). */
+  defaultName?: string;
   onConfirm: (name: string) => void;
   onCancel: () => void;
 }
@@ -23,10 +25,11 @@ export default function SaveListModal({
   searchDataset,
   navDataset,
   isFirstSave,
+  defaultName = "",
   onConfirm,
   onCancel,
 }: SaveListModalProps) {
-  const [name, setName] = useState("");
+  const [name, setName] = useState(defaultName);
   const inputRef = useRef<HTMLInputElement>(null);
   const label = datasetLabel(searchDataset);
   const navLabel = datasetLabel(navDataset);
@@ -34,6 +37,7 @@ export default function SaveListModal({
 
   useEffect(() => {
     inputRef.current?.focus();
+    inputRef.current?.select();
   }, []);
 
   function handleConfirm() {

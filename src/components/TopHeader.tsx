@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import type { UserScenario } from "../types";
+import NotificationBell from "./mcp/NotificationBell";
 
 interface TopHeaderProps {
   scenario: UserScenario;
@@ -13,6 +14,8 @@ interface TopHeaderProps {
   onPlans: () => void;
   creditEducationOpen?: boolean;
   onCreditEducationDone?: () => void;
+  /** Hide the MCP bell spotlight while a sheet/modal is open or on flows it must not interrupt. */
+  suppressSpotlight?: boolean;
 }
 
 function LightningIcon({ className = "size-3", fill = "#008dc3" }: { className?: string; fill?: string }) {
@@ -62,6 +65,7 @@ export default function TopHeader({
   onPlans,
   creditEducationOpen = false,
   onCreditEducationDone,
+  suppressSpotlight = false,
 }: TopHeaderProps) {
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [pillOpen, setPillOpen] = useState(false);
@@ -140,12 +144,18 @@ export default function TopHeader({
                     Upgrade for unlimited AI prompts and full access.
                   </p>
                 </div>
-                <button
-                  onClick={() => { setPillOpen(false); onPlans(); }}
-                  className="mt-2 w-full rounded-md bg-g-blue-600 py-1.5 text-[14px] font-medium leading-5 text-g-white hover:bg-g-blue-700 transition-colors"
-                >
-                  Upgrade account
-                </button>
+                {scenario === "freemium-activating" ? (
+                  <p className="mt-2 rounded-lg bg-g-gray-100 px-3 py-2 text-center text-[12px] leading-[18px] text-g-gray-600">
+                    Your subscription is being activated. You&apos;ll have full access shortly.
+                  </p>
+                ) : (
+                  <button
+                    onClick={() => { setPillOpen(false); onPlans(); }}
+                    className="mt-2 w-full rounded-md bg-g-blue-600 py-1.5 text-[14px] font-medium leading-5 text-g-white hover:bg-g-blue-700 transition-colors"
+                  >
+                    Upgrade account
+                  </button>
+                )}
               </>
             ) : (
               <>
@@ -167,6 +177,9 @@ export default function TopHeader({
         )}
       </div>
       )}
+
+      {/* ── Notification center (bell) ─────────────────────────────── */}
+      <NotificationBell suppressSpotlight={suppressSpotlight} />
 
       {/* ── Profile avatar + dropdown ─────────────────────────────────── */}
       <div ref={avatarRef} className="relative">

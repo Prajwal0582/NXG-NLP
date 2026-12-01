@@ -9,9 +9,14 @@ interface SidebarProps {
   currentView: View;
   onNavigate: (view: View) => void;
   isSubscriber: boolean;
+  /** Freemium who bought a subscription that is still being verified (Figma "Pending order notifications"). */
+  subscriptionActivating?: boolean;
   onPlans: () => void;
   hasActiveChat?: boolean;
   adminMode?: boolean;
+  onOpenSettings: () => void;
+  /** Concept F alone: "New" chip on Settings so the landing page can be found. */
+  settingsNew?: boolean;
 }
 
 const ADMIN_ITEMS = ["Accounts", "Users", "Manage Admin", "Reports"];
@@ -186,9 +191,12 @@ export default function Sidebar({
   currentView,
   onNavigate,
   isSubscriber,
+  subscriptionActivating = false,
   onPlans,
   hasActiveChat = false,
   adminMode = false,
+  onOpenSettings,
+  settingsNew = false,
 }: SidebarProps) {
   const isSearchActive =
     currentView === "landing" ||
@@ -260,7 +268,7 @@ export default function Sidebar({
               type="button"
               aria-current={isActive ? "page" : undefined}
               data-coach={item.id === "saved-lists" ? "nav-saved-lists" : undefined}
-              onClick={() => item.view && onNavigate(item.view)}
+              onClick={() => (item.id === "settings" ? onOpenSettings() : item.view && onNavigate(item.view))}
               className={`flex w-full items-center gap-2 rounded p-2 text-left transition-colors ${
                 isActive ? "bg-[#344054] text-white" : "text-white hover:bg-white/10"
               }`}
@@ -278,6 +286,8 @@ export default function Sidebar({
                 </span>
               ) : item.badge === "gem" ? (
                 <GemBadge />
+              ) : item.id === "settings" && settingsNew ? (
+                <span className="rounded-full bg-[#ECFDF3] px-1.5 py-px text-[11px] font-medium text-[#067647]">New</span>
               ) : null}
             </button>
           );
@@ -288,7 +298,18 @@ export default function Sidebar({
       {/* Bottom section */}
       <div className="mt-auto flex w-full flex-col gap-3">
         {adminMode ? null : <>
-        {!isSubscriber && (
+        {!isSubscriber && subscriptionActivating && (
+          <div className="px-4">
+            <div className="flex w-full flex-col gap-1 rounded-lg border border-[#98A2B3] bg-[#475467] p-4">
+              <p className="text-sm font-semibold leading-5 text-white">Activating your subscription plan shortly!</p>
+              <p className="text-xs font-normal leading-[18px] text-white">
+                A Salesgenie team member will reach out to confirm your order. You&apos;ll see full data as soon as it&apos;s
+                approved.
+              </p>
+            </div>
+          </div>
+        )}
+        {!isSubscriber && !subscriptionActivating && (
           <div className="px-4">
             <div className="flex w-full flex-col rounded-lg border border-[#98A2B3] bg-[#475467] p-4">
               <div className="flex flex-col gap-2">
@@ -304,7 +325,7 @@ export default function Sidebar({
                   onClick={onPlans}
                   className="w-full rounded-md border border-[#008DC3] bg-[#008DC3] px-3 py-1.5 text-sm font-medium leading-5 text-white transition-colors hover:bg-[#00729F]"
                 >
-                  Access pricing
+                  See options
                 </button>
               </div>
             </div>

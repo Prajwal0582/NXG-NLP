@@ -2,8 +2,23 @@ import { useState, useEffect } from "react";
 import type { UserScenario } from "../types";
 import { resolveScenario } from "../data/searchScenarios";
 
+import type { SavedList } from "../data/savedLists";
+import { compactCount } from "../data/savedLists";
+import PageBanner from "../components/PageBanner";
+import { McpSavedListsBanner } from "../components/mcp/McpSurfaces";
+
 interface SavedListsViewProps {
   scenario: UserScenario;
+  lists: SavedList[];
+  /** The open list detail (kept in App so Export configuration / checkout can come back to it). */
+  openListId: string | null;
+  onOpenList: (id: string | null) => void;
+  onSearchLeads: () => void;
+  /** Freemium banner "See options" → pricing (Pro selected, Buy list shows this list). */
+  onSeeOptions: (list: SavedList) => void;
+  /** Subscription activating: banner "Buy List" → list checkout directly. */
+  onBuyList: (list: SavedList) => void;
+  onExport: (list: SavedList) => void;
   onStartAISearch: () => void;
   justSavedListName?: string | null;
   onSaveComplete?: () => void;
@@ -97,16 +112,6 @@ interface CriteriaFilter {
   value: string;
 }
 
-interface SavedListCard {
-  name: string;
-  date: string;
-  source: "smart" | "database";
-  sourceLabel: string;
-  chips: CardChip[];
-  prompt?: string;
-  filters?: CriteriaFilter[];
-}
-
 function filtersFromPrompt(prompt: string): CriteriaFilter[] {
   const line = resolveScenario(prompt).thoughtProcess[0] ?? "";
   return line
@@ -116,42 +121,13 @@ function filtersFromPrompt(prompt: string): CriteriaFilter[] {
     .map((value) => ({ value }));
 }
 
-const CARDS: SavedListCard[] = [
-  {
-    name: "Bakeries Test",
-    date: "created on Jan 05, 2024 10:00AM by Frank S",
-    source: "smart",
-    sourceLabel: "US Businesses: Smart recommendation",
-    chips: [{ label: "Prospects 10k", variant: "prospect" }],
-    prompt: "Bakeries in Texas with more than 10 employees",
-    filters: [
-      { key: "Industry", value: "Bakeries" },
-      { key: "Location", value: "Texas" },
-      { key: "Employees", value: "More than 10" },
-    ],
-  },
-  {
-    name: "Bakeries Test 2",
-    date: "created on Jan 05, 2024 10:00AM by Frank S",
-    source: "smart",
-    sourceLabel: "US Businesses: Smart recommendation",
-    chips: [{ label: "Prospects 10k", variant: "prospect" }],
-    prompt: "Independent bakeries in Dallas with verified contacts",
-    filters: [
-      { key: "Industry", value: "Bakeries" },
-      { key: "Location", value: "Dallas, TX" },
-      { key: "Ownership", value: "Independent" },
-      { key: "Contacts", value: "Verified email" },
-    ],
-  },
-  {
-    name: "Restaurants",
-    date: "created on Feb 15, 2024 10:00AM by Frank S",
-    source: "database",
-    sourceLabel: "US Businesses",
-    chips: [{ label: "Records 10k", variant: "record" }],
-  },
-];
+function listChips(list: SavedList): CardChip[] {
+  return [
+    list.source === "smart"
+      ? { label: `Prospects ${compactCount(list.records)}`, variant: "prospect" }
+      : { label: `Records ${compactCount(list.records)}`, variant: "record" },
+  ];
+}
 
 const CHIP_STYLES: Record<ChipVariant, string> = {
   prospect: "bg-[#f1f9fd] text-[#008dc3]",
@@ -249,7 +225,7 @@ function SavingAudienceCard({ name, progress }: { name: string; progress: number
   );
 }
 
-function AudienceCard({ card, onClick }: { card: SavedListCard; onClick?: () => void }) {
+function AudienceCard({ card, onClick }: { card: SavedList; onClick?: () => void }) {
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <div onClick={onClick} className="bg-white border border-[#d0d5dd] rounded-lg shadow-sm flex flex-col gap-4 pt-4 pb-6 px-[18px] min-h-[169px] cursor-pointer hover:border-[#93c5fd] hover:shadow-md transition-all">
@@ -294,7 +270,7 @@ function AudienceCard({ card, onClick }: { card: SavedListCard; onClick?: () => 
       </div>
       {/* Chips */}
       <div className="flex gap-1 flex-wrap">
-        {card.chips.map((chip, i) => (
+        {listChips(card).map((chip, i) => (
           <Chip key={i} {...chip} />
         ))}
       </div>
@@ -561,7 +537,25 @@ const DETAIL_KEBAB_ITEMS = [
   { label: "Create Email campaign", icon: "campaign" },
 ];
 
-function SavedListDetail({ card, onBack, onRefine }: { card: SavedListCard; onBack: () => void; onRefine: () => void }) {
+function SavedListDetail({
+  card,
+  scenario,
+  onBack,
+  onRefine,
+  onSeeOptions,
+  onBuyList,
+  onExport,
+}: {
+  card: SavedList;
+  scenario: UserScenario;
+  onBack: () => void;
+  onRefine: () => void;
+  onSeeOptions: () => void;
+  onBuyList: () => void;
+  onExport: () => void;
+}) {
+  const isFreemium = scenario.startsWith("freemium-");
+  const activating = scenario === "freemium-activating";
   const [detailTab, setDetailTab] = useState<"list" | "map" | "insights">("list");
   const [kebabOpen, setKebabOpen] = useState(false);
   const [checkedRows, setCheckedRows] = useState<Set<number>>(new Set());
@@ -600,6 +594,9 @@ function SavedListDetail({ card, onBack, onRefine }: { card: SavedListCard; onBa
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
               <h2 className="text-[20px] font-medium leading-[30px] tracking-[0.2px] text-[#1d2939]">{card.name}</h2>
+              {card.purchased && (
+                <span className="rounded-full bg-[#F2F9F7] px-2 py-0.5 text-xs font-medium text-[#0D7867]">Purchased</span>
+              )}
             </div>
             <p className="text-[14px] leading-[21px] tracking-[0.14px] text-[#475467]">{card.date}</p>
           </div>
@@ -634,19 +631,19 @@ function SavedListDetail({ card, onBack, onRefine }: { card: SavedListCard; onBa
             <div className="flex items-center justify-between bg-white rounded-t-lg p-4 mt-4">
               <p className="text-[16px] font-medium leading-[24px] text-[#1d2939]">12,931 businesses</p>
               <div className="flex items-center gap-2">
-                <button className="flex items-center gap-2 border border-[#d0d5dd] rounded-md px-3 py-1.5 bg-white hover:bg-[#f9fafb] text-[14px] font-medium leading-[20px] text-[#475467] transition-colors">
+                <button type="button" className="flex items-center gap-2 border border-[#d0d5dd] rounded-md px-3 py-1.5 bg-white hover:bg-[#f9fafb] text-[14px] font-medium leading-[20px] text-[#475467] transition-colors">
                   <MegaphoneIcon />
                   Start a campaign
                 </button>
-                <button className="flex items-center gap-2 border border-[#d0d5dd] rounded-md px-3 py-1.5 bg-white hover:bg-[#f9fafb] text-[14px] font-medium leading-[20px] text-[#475467] transition-colors">
+                <button type="button" onClick={onExport} className="flex items-center gap-2 border border-[#d0d5dd] rounded-md px-3 py-1.5 bg-white hover:bg-[#f9fafb] text-[14px] font-medium leading-[20px] text-[#475467] transition-colors">
                   <DownloadIcon />
                   Export
                 </button>
-                <button className="flex items-center gap-2 border border-[#d0d5dd] rounded-md px-3 py-1.5 bg-white hover:bg-[#f9fafb] text-[14px] font-medium leading-[20px] text-[#475467] transition-colors">
+                <button type="button" className="flex items-center gap-2 border border-[#d0d5dd] rounded-md px-3 py-1.5 bg-white hover:bg-[#f9fafb] text-[14px] font-medium leading-[20px] text-[#475467] transition-colors">
                   <FloppyIcon />
                   Save
                 </button>
-                <button className="flex items-center gap-2 border border-[#d0d5dd] rounded-md px-3 py-1.5 bg-white hover:bg-[#f9fafb] text-[14px] font-medium leading-[20px] text-[#475467] transition-colors">
+                <button type="button" className="flex items-center gap-2 border border-[#d0d5dd] rounded-md px-3 py-1.5 bg-white hover:bg-[#f9fafb] text-[14px] font-medium leading-[20px] text-[#475467] transition-colors">
                   <FilterLinesIcon />
                   Filter
                 </button>
@@ -853,27 +850,52 @@ function SavedListDetail({ card, onBack, onRefine }: { card: SavedListCard; onBa
           </div>
         )}
       </div>
+
+      {isFreemium && !card.purchased &&
+        (activating ? (
+          <PageBanner
+            title={`Tap into ${card.records.toLocaleString()} records before your competitors do`}
+            subtitle="Purchase this for export and receive 30 days online access for free."
+            cta={{ label: "Buy List", onClick: onBuyList }}
+          />
+        ) : (
+          <PageBanner
+            title={`Tap into ${card.records.toLocaleString()} leads before your competitors do`}
+            subtitle="Subscriptions offer full access to fresh data, and built-in outreach tools. Or, buy a list to view and export."
+            cta={{ label: "See options", onClick: onSeeOptions }}
+          />
+        ))}
     </div>
   );
 }
 
 // ─── Main View ────────────────────────────────────────────────────────────────
 
-export default function SavedListsView({ onStartAISearch, justSavedListName, onSaveComplete, lastSmartPrompt }: SavedListsViewProps) {
+export default function SavedListsView({
+  scenario,
+  lists,
+  openListId,
+  onOpenList,
+  onSearchLeads,
+  onSeeOptions,
+  onBuyList,
+  onExport,
+  onStartAISearch,
+  justSavedListName,
+  onSaveComplete,
+}: SavedListsViewProps) {
   const [activeTab, setActiveTab] = useState<"saved" | "assigned">("saved");
-  const [selectedCard, setSelectedCard] = useState<SavedListCard | null>(null);
+  const selectedCard = lists.find((l) => l.id === openListId) ?? null;
 
   // Transient saving state: progress animates from 0→100, then card becomes a normal filled card
   const [savingName, setSavingName] = useState<string | null>(null);
   const [savingProgress, setSavingProgress] = useState(0);
-  const [recentlySaved, setRecentlySaved] = useState<SavedListCard | null>(null);
 
   useEffect(() => {
     if (!justSavedListName) return;
 
     setSavingName(justSavedListName);
     setSavingProgress(0);
-    setRecentlySaved(null);
 
     // Animate progress: 0 → 30 → 65 → 100 over ~3 seconds
     const t1 = setTimeout(() => setSavingProgress(30), 200);
@@ -884,22 +906,24 @@ export default function SavedListsView({ onStartAISearch, justSavedListName, onS
     const t4 = setTimeout(() => {
       setSavingName(null);
       setSavingProgress(0);
-      setRecentlySaved({
-        name: justSavedListName,
-        date: `created on ${new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" })} ${new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true })} by Sarah M`,
-        source: "smart",
-        sourceLabel: "US Businesses: Smart recommendation",
-        chips: [{ label: "Prospects 7.2k", variant: "prospect" as ChipVariant }],
-        prompt: lastSmartPrompt || undefined,
-      });
       onSaveComplete?.();
     }, 2800);
 
     return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); clearTimeout(t4); };
-  }, [justSavedListName, onSaveComplete, lastSmartPrompt]);
+  }, [justSavedListName, onSaveComplete]);
 
   if (selectedCard) {
-    return <SavedListDetail card={selectedCard} onBack={() => setSelectedCard(null)} onRefine={onStartAISearch} />;
+    return (
+      <SavedListDetail
+        card={selectedCard}
+        scenario={scenario}
+        onBack={() => onOpenList(null)}
+        onRefine={onStartAISearch}
+        onSeeOptions={() => onSeeOptions(selectedCard)}
+        onBuyList={() => onBuyList(selectedCard)}
+        onExport={() => onExport(selectedCard)}
+      />
+    );
   }
 
   return (
@@ -940,9 +964,11 @@ export default function SavedListsView({ onStartAISearch, justSavedListName, onS
               <span className="text-base font-medium text-[#475467]">Import</span>
             </button>
             <button
+              type="button"
+              onClick={onSearchLeads}
               className="bg-[#008dc3] border border-[#008dc3] text-white text-base font-medium px-5 py-3 rounded-lg hover:bg-[#007aab] transition-colors"
             >
-              Buy list(s)
+              Search for leads
             </button>
           </div>
         </div>
@@ -951,6 +977,9 @@ export default function SavedListsView({ onStartAISearch, justSavedListName, onS
       {/* Body */}
       <div className="flex-1 overflow-y-auto px-6 pt-6 pb-10">
         <div className="max-w-full">
+          {/* C · MCP connector contextual banner (awareness concept) */}
+          {activeTab === "saved" && <McpSavedListsBanner listName={lists[0]?.name ?? "saved lists"} />}
+
           {/* Search + filters */}
           <div className="flex items-center gap-4 mb-4">
             <div className="flex-1 max-w-[376px]">
@@ -992,11 +1021,8 @@ export default function SavedListsView({ onStartAISearch, justSavedListName, onS
             {savingName && (
               <SavingAudienceCard name={savingName} progress={savingProgress} />
             )}
-            {recentlySaved && (
-              <AudienceCard card={recentlySaved} onClick={() => setSelectedCard(recentlySaved)} />
-            )}
-            {CARDS.map((card, i) => (
-              <AudienceCard key={i} card={card} onClick={() => setSelectedCard(card)} />
+            {lists.filter((card) => card.name !== savingName).map((card) => (
+              <AudienceCard key={card.id} card={card} onClick={() => onOpenList(card.id)} />
             ))}
           </div>
         </div>

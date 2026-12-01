@@ -25,7 +25,13 @@ export interface FeatureItem {
   expandable?: boolean;
   /** Start expanded (e.g. Buy list subscription features) */
   defaultExpanded?: boolean;
-  children?: { label: string; info?: boolean }[];
+  /** Always expanded, no toggle (e.g. Pro's "Everything in Basic") */
+  alwaysOpen?: boolean;
+  children?: { label: string; info?: boolean; usesCredits?: boolean }[];
+  /** Available with credits (not blocked) — shown with the credits icon instead of a cross. */
+  credit?: boolean;
+  /** Uses credits — marked with an asterisk and explained once under the feature list. */
+  usesCredits?: boolean;
 }
 
 export interface PlanDefinition {
@@ -70,7 +76,7 @@ export const PLANS: PlanDefinition[] = [
     accessTitle: "View only access to:",
     accessItems: [
       "US Business & Consumer Data",
-      "US New Business & New Movers",
+      "US New Businesses & New Movers",
       "Canadian Business & Consumer Data",
     ],
     includedTitle: "Included Features",
@@ -82,17 +88,17 @@ export const PLANS: PlanDefinition[] = [
     ],
     notIncludedTitle: "Not Included",
     notIncludedItems: [
-      { label: "Credits (requires additional purchase)" },
-      { label: "Export leads (Credits required)" },
-      { label: "Email unlocks (Credits required)" },
-      { label: "Email Campaigns (Credits required)" },
-      { label: "MCP (credits required)", info: true },
-      { label: "CRM integration", info: true },
+      { label: "Credits", credit: true },
+      { label: "Export leads", credit: true, usesCredits: true },
+      { label: "Email unlocks", credit: true, usesCredits: true },
+      { label: "Email campaigns", credit: true, usesCredits: true },
+      { label: "MCP integration", info: true, credit: true, usesCredits: true },
+      { label: "CRM export", info: true, credit: true, usesCredits: true },
     ],
     addons: [
       { label: "Consumer cellphone", info: true },
-      { label: "Buyer Intent" },
-      { label: "Purchase Signals" },
+      { label: "Buyer Intent", info: true },
+      { label: "Purchase Signals", info: true },
     ],
   },
   {
@@ -119,7 +125,7 @@ export const PLANS: PlanDefinition[] = [
     accessTitle: "View + Export access to:",
     accessItems: [
       "US Business & Consumer Data",
-      "US New Mover & New Businesses",
+      "US New Businesses & New Movers",
       "Canadian Business & Consumer Data",
     ],
     includedTitle: "Included Features",
@@ -128,6 +134,7 @@ export const PLANS: PlanDefinition[] = [
         label: "Everything in Basic",
         bold: true,
         expandable: true,
+        alwaysOpen: true,
         children: [
           { label: "Weekly data refresh" },
           { label: "Customer profile analysis" },
@@ -136,23 +143,16 @@ export const PLANS: PlanDefinition[] = [
         ],
       },
       { label: "Credits (500/month)" },
-      { label: "Export leads (uses credits)" },
-      { label: "Email unlocks (uses credits)" },
-      { label: "Email Campaigns (uses credits)" },
+      { label: "Export leads" },
+      { label: "Email unlocks" },
+      { label: "Email campaigns" },
       { label: "MCP integration", info: true },
-      { label: "CRM integration", info: true },
-      { label: "Direct mail campaigns", info: true },
-    ],
-    notIncludedTitle: "Not Included",
-    notIncludedItems: [
-      { label: "Admin control" },
-      { label: "Lead assignment & team reporting" },
-      { label: "Additional user license" },
+      { label: "CRM export", info: true },
     ],
     addons: [
       { label: "Consumer cellphone", info: true },
-      { label: "Buyer Intent" },
-      { label: "Purchase Signals" },
+      { label: "Buyer Intent", info: true },
+      { label: "Purchase Signals", info: true },
     ],
   },
   {
@@ -177,7 +177,7 @@ export const PLANS: PlanDefinition[] = [
     accessTitle: "Unlimited access to:",
     accessItems: [
       "US Business & Consumer Data",
-      "US New Mover & New Businesses",
+      "US New Businesses & New Movers",
       "Canadian Business & Consumer Data",
     ],
     includedTitle: "Included Features",
@@ -186,21 +186,20 @@ export const PLANS: PlanDefinition[] = [
         label: "Everything in Pro",
         bold: true,
         expandable: true,
+        alwaysOpen: true,
         children: [
           { label: "Credits (500/month)" },
-          { label: "Export leads (uses credits)" },
-          { label: "Email unlocks (uses credits)" },
-          { label: "Email Campaigns (uses credits)" },
+          { label: "Export leads" },
+          { label: "Email unlocks" },
+          { label: "Email campaigns" },
           { label: "MCP integration", info: true },
-          { label: "CRM integration", info: true },
-          { label: "Direct mail campaigns", info: true },
+          { label: "CRM export", info: true },
         ],
       },
       { label: "5 user licenses included" },
       { label: "Assign leads to team members" },
       { label: "Track team activities" },
       { label: "Team performance reporting" },
-      { label: "MCP integration", info: true },
       { label: "Admin oversight" },
       { label: "Centralized lead management" },
       { label: "Priority account support" },
@@ -210,8 +209,8 @@ export const PLANS: PlanDefinition[] = [
     ],
     addons: [
       { label: "Consumer cellphone", info: true },
-      { label: "Buyer Intent" },
-      { label: "Purchase Signals" },
+      { label: "Buyer Intent", info: true },
+      { label: "Purchase Signals", info: true },
     ],
   },
   {
@@ -237,10 +236,11 @@ export const PLANS: PlanDefinition[] = [
     includedTitle: "Included Features",
     includedItems: [
       { label: "Export available immediately" },
-      { label: "30 Days full access to list prospecting functionalities." },
-      { label: "12 Months access to re-export" },
+      { label: "30 days full access to list prospecting functionalities." },
+      { label: "12 months access to re-export" },
       { label: "No recurring subscription" },
       { label: "One-time payment" },
+      { label: "MCP integration", info: true },
     ],
     notIncludedTitle: "Not Included",
     notIncludedItems: [
@@ -251,7 +251,6 @@ export const PLANS: PlanDefinition[] = [
         children: [
           { label: "Weekly data refresh" },
           { label: "Email and direct mail campaign" },
-          { label: "MCP (credits required)", info: true },
           { label: "CRM integration" },
           { label: "Buyer intent" },
           { label: "Consumer cellphone" },
@@ -361,22 +360,23 @@ export function planPriceLabel(planId: Exclude<PlanId, "buy-list">, billing: Bil
 
 /** Tooltip copy for feature / compare info icons (from design screenshots). */
 export const FEATURE_TOOLTIPS: Record<string, string> = {
-  "Direct mail campaigns":
-    "Additional charge for postage, billed separately from credits, paid at time of send",
-  "Direct mail marketing":
-    "Additional charge for postage, billed separately from credits, paid at time of send",
+  "Direct mail campaigns": "Postage is charged separately from credits and billed when the campaign is sent.",
+  "Direct mail marketing": "Postage is charged separately from credits and billed when the campaign is sent.",
   "CRM integration": "CRM integration allows you to export data directly to your CRM",
+  "CRM export": "Connect your CRM anytime. Each record exported to your CRM uses one credit.",
   "CRM Integration": "CRM integration allows you to export data directly to your CRM",
-  "MCP (credits required)":
+  "MCP (uses credits)":
     "Access Salesgenie in Claude or ChatGPT through MCP. Setup is available; prospecting actions use credits.",
   "MCP integration":
     "Bring Salesgenie into Claude or ChatGPT with MCP so you can research and act on leads in your AI tools.",
   "MCP Integration":
     "Bring Salesgenie into Claude or ChatGPT with MCP so you can research and act on leads in your AI tools.",
   "Consumer cellphone":
-    "Access mobile phone numbers associated with U.S consumers and households, where available and permitted",
+    "Access mobile phone numbers associated with U.S. consumers and households, where available and permitted.",
   "Consumer cellphones":
-    "Access mobile phone numbers associated with U.S consumers and households, where available and permitted",
+    "Access mobile phone numbers associated with U.S. consumers and households, where available and permitted.",
+  "Buyer Intent": "Access signals indicating that businesses are actively seeking solutions like yours.",
+  "Purchase Signals": "Access signals indicating household purchase activity observed in transaction data.",
   "Email marketing": "Requires email addresses unlocked using credits",
   "includes 5": "Contact us for multi-user discounts",
   "Includes 5": "Contact us for multi-user discounts",

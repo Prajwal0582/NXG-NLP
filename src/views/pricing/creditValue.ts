@@ -13,11 +13,31 @@ export const PRICING_OPTIONS: { id: PricingOption; label: string; description: s
 /** Option B's value-led cards (chip, you pay / you get, seats alert). */
 export const isValueLed = (o: PricingOption) => o === "b";
 
+/** Local exploration — how B3 shows Individual / Team / One-time groups and selection. */
+export type GroupStyle = "panels" | "tracks" | "tabs" | "spotlight" | "inline" | "glow" | "switch" | "tray" | "tabsBorder" | "tabsGlow" | "sections";
+
+export const GROUP_STYLES: { id: GroupStyle; label: string }[] = [
+  { id: "panels", label: "Panels" },
+  { id: "tracks", label: "Color tracks" },
+  { id: "tabs", label: "Focus tabs" },
+  { id: "spotlight", label: "Spotlight" },
+  { id: "inline", label: "In-card tags" },
+  { id: "glow", label: "Glow" },
+  { id: "switch", label: "Audience switch" },
+  { id: "tray", label: "Tray" },
+  { id: "tabsBorder", label: "Focus tabs · Border" },
+  { id: "tabsGlow", label: "Focus tabs · Glow" },
+  { id: "sections", label: "Sections" },
+];
+
 /** Options that group cards into Individual / Team / One-time panels. */
 export const groupsPlans = (o: PricingOption) => o === "b3";
 
 /** Options without the "Tell us your goal" picker (no auto-recommended plan). */
 export const hidesGoalPicker = (o: PricingOption) => o === "b3";
+
+/** Phase 1 ships without the 1,000 annual bonus credits (set to 1000 when phase 2 lands). */
+export const ANNUAL_BONUS_CREDITS = 0;
 
 /** Ad hoc (pay-as-you-go) credit rate available to Basic users. */
 export const PAYG_CREDIT_RATE = 0.15;
@@ -34,6 +54,8 @@ export function creditValue(billing: BillingPeriod) {
   const proPrice = planPrice("pro", billing);
   return {
     included,
+    /** Annual bonus credits — phase 2 (needs NXG ↔ OES automation); not shown in phase 1. */
+    bonus: billing === "annual" ? ANNUAL_BONUS_CREDITS : 0,
     basicPrice,
     proPrice,
     difference: proPrice - basicPrice,

@@ -24,13 +24,20 @@ import WelcomeModal from "./components/WelcomeModal";
 import ScenarioLaunchView from "./views/ScenarioLaunchView";
 import LandingView from "./views/LandingView";
 import ResultsView from "./views/ResultsView";
-import ManualSearchView from "./views/ManualSearchView";
+import ManualSearchView, { type SearchSnapshot } from "./views/ManualSearchView";
+import ExportConfigView from "./views/ExportConfigView";
+import PricingSheet from "./components/PricingSheet";
+import { INITIAL_SAVED_LISTS, listContext, savedListDate, type SavedList } from "./data/savedLists";
 import SavedListsView from "./views/SavedListsView";
 import PurchaseView from "./views/PurchaseView";
 import PurchaseSuccessView from "./views/PurchaseSuccessView";
 import PlansView from "./views/PlansView";
 import SubscriptionCheckoutView from "./views/SubscriptionCheckoutView";
 import AdminView from "./views/AdminView";
+import { useMcpAwareness } from "./data/mcpAwareness";
+import SettingsSheet from "./components/mcp/SettingsSheet";
+import AwarenessDemoSwitcher from "./components/mcp/AwarenessDemoSwitcher";
+import { ExportStartedToast, McpWhatsNewCard } from "./components/mcp/McpSurfaces";
 
 function getInitialPrompts(scenario: UserScenario): number {
   switch (scenario) {
@@ -38,6 +45,7 @@ function getInitialPrompts(scenario: UserScenario): number {
     case "freemium-5": return 5;
     case "freemium-0": return 0;
     case "subscriber-free": return 20;
+    case "freemium-activating": return 20;
     case "subscriber-credit": return 0;
     case "subscriber-credit-0": return 0;
   }
@@ -93,22 +101,55 @@ export default function App() {
   const reservedCredits = getReservedCredits(scenario);
   const [selectedPlan, setSelectedPlan] = useState<SelectedPlanId>("pro");
   const [selectedBilling, setSelectedBilling] = useState<BillingPeriod>("monthly");
-  const [plansReturnView, setPlansReturnView] = useState<View>("landing");
-  /** Set only when entering Pricing from SignalFuse "Purchase list". Cleared for standard Access Pricing. */
+  /** The list Pricing / list checkout is about (search, saved list or NLP results). Null for plain "See options". */
   const [listPurchaseContext, setListPurchaseContext] = useState<ListPurchaseContext | null>(null);
+  /** Pricing sheet open over the current view. */
+  const [pricingOpen, setPricingOpen] = useState(false);
+  /** Where checkout's back arrow goes, and whether it reopens the pricing sheet. */
+  const [checkoutOrigin, setCheckoutOrigin] = useState<{ view: View; fromPricing: boolean }>({ view: "landing", fromPricing: false });
+  /** "Build my list" on Buy list → Search for leads; See options then recommends Buy list. */
+  const [buildListIntent, setBuildListIntent] = useState(false);
+  const [manualSearchKey, setManualSearchKey] = useState(0);
+  const [lastSearch, setLastSearch] = useState<SearchSnapshot | null>(null);
+  const [savedLists, setSavedLists] = useState<SavedList[]>(INITIAL_SAVED_LISTS);
+  const [openListId, setOpenListId] = useState<string | null>(null);
+  const [exportTarget, setExportTarget] = useState<{ listName: string; records: number; returnTo: View }>({
+    listName: "untitled list",
+    records: 0,
+    returnTo: "manual-search",
+  });
 
-  function openPlans(from: View = view === "scenario-launch" ? "landing" : view) {
-    // Standard pricing discovery — never inherit a prior list purchase context.
-    setListPurchaseContext(null);
-    setPlansReturnView(from === "plans" || from === "subscription-checkout" ? "landing" : from);
-    setView("plans");
+  const activating = scenario === "freemium-activating";
+
+  // ── MCP connector awareness (prototype) ──
+  const mcp = useMcpAwareness();
+  const [exportToast, setExportToast] = useState<{ listName: string; records: number } | null>(null);
+  const anyOverlayOpen =
+    pricingOpen || mcp.settingsOpen || historyOpen || feedbackModalOpen || creditConfirmOpen || saveListModalOpen || milestoneModalOpen;
+  /** Interruptive surfaces (B spotlight, E slide-in) only on calm pages, never over flows or modals. */
+  const awarenessCalm = !anyOverlayOpen && (view === "landing" || view === "saved-lists");
+
+  /** Opens the B3 pricing sheet over the current view. */
+  function openPricing(ctx: ListPurchaseContext | null = null) {
+    setListPurchaseContext(ctx);
+    setPricingOpen(true);
   }
 
-  function openPlansForListPurchase(resultCount: number) {
-    const ctx = buildListPurchaseContext(submittedPrompt, resultCount);
+  /** Subscription being verified: Buy List skips Pricing and goes straight to the list checkout. */
+  function openListCheckout(ctx: ListPurchaseContext, from: View) {
     setListPurchaseContext(ctx);
-    setPlansReturnView("results");
-    setView("plans");
+    setCheckoutOrigin({ view: from, fromPricing: false });
+    setView("purchase");
+  }
+
+  function backFromCheckout() {
+    setView(checkoutOrigin.view);
+    if (checkoutOrigin.fromPricing) setPricingOpen(true);
+  }
+
+  function openExport(listName: string, records: number, returnTo: View) {
+    setExportTarget({ listName, records, returnTo });
+    setView("export-config");
   }
 
   useEffect(() => {
@@ -129,6 +170,10 @@ export default function App() {
     setFreePromptsJustExhausted(false);
     const isNewUser = (s === "freemium-20" || s === "subscriber-free") && promptsOverride === 20;
     setWelcomeModalOpen(isNewUser);
+    setPricingOpen(false);
+    setBuildListIntent(false);
+    setLastSearch(null);
+    setOpenListId(null);
     setView("landing");
   }
 
@@ -145,6 +190,8 @@ export default function App() {
       setView("results");
       return;
     }
+    setBuildListIntent(false);
+    if (v === "saved-lists") setOpenListId(null);
     setView(v);
   }
 
@@ -316,9 +363,28 @@ export default function App() {
       case "manual-search":
         return (
           <ManualSearchView
+            key={manualSearchKey}
             onBack={() => setView("landing")}
-            onPlans={() => openPlans("manual-search")}
+            onPlans={() => openPricing()}
             onSmartSearch={() => handleNavigate("landing")}
+            isFreemium={isFree}
+            subscriptionActivating={activating}
+            initialSearch={lastSearch}
+            onSearch={setLastSearch}
+            onSeeOptions={(term, records) => openPricing(listContext("manual-search", term, records, buildListIntent))}
+            onBuyList={(term, records) => openListCheckout(listContext("manual-search", term, records, false), "manual-search")}
+            onExport={(term, records) => openExport(term, records, "manual-search")}
+            onSaveList={(name, records) => {
+              const id = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`;
+              setSavedLists((lists) => [
+                { id, name, date: savedListDate(), source: "database", sourceLabel: "US Businesses", records },
+                ...lists,
+              ]);
+              setToast({ message: "List saved to Business Saved Lists.", type: "success" });
+              // "Save & Go to List" → the saved list (S2 / S3B start here).
+              setOpenListId(id);
+              setView("saved-lists");
+            }}
           />
         );
 
@@ -330,6 +396,41 @@ export default function App() {
             justSavedListName={justSavedListName}
             onSaveComplete={() => setJustSavedListName(null)}
             lastSmartPrompt={submittedPrompt}
+            lists={savedLists}
+            openListId={openListId}
+            onOpenList={setOpenListId}
+            onSearchLeads={() => {
+              setLastSearch(null);
+              setView("manual-search");
+            }}
+            onSeeOptions={(list) => openPricing(listContext("saved-list", list.name, list.records, false))}
+            onBuyList={(list) => openListCheckout(listContext("saved-list", list.name, list.records, false), "saved-lists")}
+            onExport={(list) => openExport(list.name, list.records, "saved-lists")}
+          />
+        );
+
+      case "export-config":
+        return (
+          <ExportConfigView
+            listName={exportTarget.listName}
+            records={exportTarget.records}
+            isFreemium={isFree}
+            subscriptionActivating={activating}
+            onBack={() => setView(exportTarget.returnTo)}
+            onExportStarted={() => {
+              setExportToast({ listName: exportTarget.listName, records: exportTarget.records });
+              setView(exportTarget.returnTo);
+            }}
+            onUpgrade={() =>
+              openPricing(
+                listContext(
+                  exportTarget.returnTo === "saved-lists" ? "saved-list" : "manual-search",
+                  exportTarget.listName,
+                  exportTarget.records,
+                  false,
+                ),
+              )
+            }
           />
         );
 
@@ -339,34 +440,51 @@ export default function App() {
             listName={listPurchaseContext?.listName ?? submittedPrompt.slice(0, 30)}
             isFreemium={isFree}
             purchaseContext={listPurchaseContext}
-            onBack={() => setView(listPurchaseContext ? "plans" : "results")}
+            onBack={backFromCheckout}
             onComplete={() => setView("purchase-success")}
+            onSubscribe={() => openPricing(listPurchaseContext)}
           />
         );
 
       case "purchase-success":
         return (
           <PurchaseSuccessView
-            onViewList={() => setView("results")}
-            onNewSearch={() => setView("landing")}
-          />
-        );
-
-      case "plans":
-        return (
-          <PlansView
-            purchaseContext={listPurchaseContext}
-            onBack={() => setView(plansReturnView === "subscription-checkout" ? "landing" : plansReturnView)}
-            onSelectPlan={(planId, billing) => {
-              setSelectedPlan(planId);
-              setSelectedBilling(billing);
-              setView("subscription-checkout");
+            listName={listPurchaseContext?.listName}
+            recordCount={listPurchaseContext?.resultCount}
+            amountPaid={listPurchaseContext?.estimatedPrice}
+            onViewList={() => {
+              const ctx = listPurchaseContext;
+              if (!ctx || ctx.source === "signalfuse-results") {
+                setView("results");
+                return;
+              }
+              const existing = savedLists.find((l) => l.name === ctx.listName);
+              if (existing) {
+                setSavedLists((lists) => lists.map((l) => (l.id === existing.id ? { ...l, purchased: true } : l)));
+                setOpenListId(existing.id);
+              } else {
+                const id = `purchased-${Date.now()}`;
+                setSavedLists((lists) => [
+                  {
+                    id,
+                    name: ctx.listName,
+                    date: savedListDate(),
+                    source: "database",
+                    sourceLabel: "US Businesses",
+                    records: ctx.resultCount,
+                    purchased: true,
+                  },
+                  ...lists,
+                ]);
+                setOpenListId(id);
+              }
+              setView("saved-lists");
             }}
-            onSearchLeads={() => {
-              setListPurchaseContext(null);
-              setView("landing");
+            onNewSearch={() => {
+              setLastSearch(null);
+              setManualSearchKey((k) => k + 1);
+              setView("manual-search");
             }}
-            onBuyListCheckout={() => setView("purchase")}
           />
         );
 
@@ -375,21 +493,24 @@ export default function App() {
           <SubscriptionCheckoutView
             planId={selectedPlan}
             billing={selectedBilling}
-            onBack={() => setView("plans")}
+            onBack={backFromCheckout}
             onComplete={({ billing, monthlyCredits }) => {
-              // Annual credits are provided upfront for 12 months plus the 1,000-credit annual bonus.
-              const credits = billing === "annual" ? monthlyCredits * 12 + 1000 : monthlyCredits;
-              setScenario("subscriber-free");
-              setFreeTotal(20);
-              setPromptsRemaining(20);
-              setCreditsRemaining(credits);
-              setFreePromptsJustExhausted(false);
+              setView(checkoutOrigin.view);
               setListPurchaseContext(null);
-              setToast({
-                message: `${selectedPlan.charAt(0).toUpperCase()}${selectedPlan.slice(1)} ${billing} subscription started · ${credits.toLocaleString()} credits added.`,
-                type: "success",
-              });
-              setView(plansReturnView === "results" && hasActiveSmartSearchConversation ? "results" : "landing");
+              if (isFree) {
+                // Freemium → subscription order is verified before access (Figma "Pending order notifications").
+                setScenario("freemium-activating");
+                setToast({
+                  message: "Thank you for your subscription! We're processing your order and activating your subscription.",
+                  type: "success",
+                });
+                return;
+              }
+              // Annual credits are provided upfront for 12 months plus the 1,000-credit annual bonus (Pro/Team).
+              const bonus = billing === "annual" && selectedPlan !== "basic" ? 1000 : 0;
+              const credits = billing === "annual" ? monthlyCredits * 12 + bonus : monthlyCredits;
+              setCreditsRemaining((c) => c + credits);
+              setToast({ message: `${selectedPlan.charAt(0).toUpperCase()}${selectedPlan.slice(1)} ${billing} subscription started.`, type: "success" });
             }}
           />
         );
@@ -407,8 +528,8 @@ export default function App() {
     }
   }
 
-  // Full-page experiences: no app sidebar / top header
-  if (view === "scenario-launch" || view === "plans" || view === "subscription-checkout") {
+  // Full-page experience: scenario picker has no app shell
+  if (view === "scenario-launch") {
     return (
       <>
         {renderContent()}
@@ -427,13 +548,17 @@ export default function App() {
         currentView={view}
         onNavigate={handleNavigate}
         isSubscriber={!isFree}
-        onPlans={() => openPlans("landing")}
+        subscriptionActivating={activating}
+        onPlans={() => openPricing()}
         hasActiveChat={hasActiveSmartSearchConversation}
         adminMode={view === "admin"}
+        onOpenSettings={() => mcp.openSettings(mcp.isLive("F") ? "mcp" : "general")}
+        settingsNew={mcp.preset === "F" && mcp.isLive("F")}
       />
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {view !== "admin" && <TopHeader
+        {/* Figma S1 checkout: left navigation, no top header */}
+        {view !== "admin" && view !== "subscription-checkout" && <TopHeader
           scenario={scenario}
           onScenarioChange={handleScenarioChange}
           promptsRemaining={promptsRemaining}
@@ -442,7 +567,8 @@ export default function App() {
           creditsRemaining={creditsRemaining}
           reservedCredits={reservedCredits}
           onLogout={handleLogout}
-          onPlans={() => openPlans("landing")}
+          onPlans={() => openPricing()}
+          suppressSpotlight={!awarenessCalm}
           creditEducationOpen={creditEducationOpen}
           onCreditEducationDone={() => setCreditEducationOpen(false)}
         />}
@@ -463,12 +589,17 @@ export default function App() {
                 onManualSearch={() => setView("manual-search")}
                 onNewChat={handleNewChat}
                 onHistory={() => setHistoryOpen(true)}
-                onPurchaseList={(resultCount) => openPlansForListPurchase(resultCount)}
+                onPurchaseList={(resultCount) => {
+                  const ctx = buildListPurchaseContext(submittedPrompt, resultCount);
+                  if (activating) openListCheckout(ctx, "results");
+                  else openPricing({ ...ctx, recommendBuyList: true });
+                }}
                 onBuyCredits={() => {
                   setListPurchaseContext(null);
+                  setCheckoutOrigin({ view: "results", fromPricing: false });
                   setView("purchase");
                 }}
-                onPlans={() => openPlans("results")}
+                onPlans={() => openPricing()}
                 onSave={handleSaveList}
                 onFeedback={handleFeedback}
                 onFollowUp={handleFollowUp}
@@ -551,9 +682,52 @@ export default function App() {
         />
       )}
 
+      {pricingOpen && (
+        <PricingSheet onClosed={() => setPricingOpen(false)}>
+          {(close) => (
+            <PlansView
+              purchaseContext={listPurchaseContext}
+              onBack={close}
+              onSelectPlan={(planId, billing) => {
+                setSelectedPlan(planId);
+                setSelectedBilling(billing);
+                setCheckoutOrigin({ view, fromPricing: true });
+                setPricingOpen(false);
+                setView("subscription-checkout");
+              }}
+              onSearchLeads={() => {
+                // Build my list → Search for leads; See options there recommends Buy list.
+                close();
+                setListPurchaseContext(null);
+                setLastSearch(null);
+                setBuildListIntent(true);
+                setManualSearchKey((k) => k + 1);
+                setView("manual-search");
+              }}
+              onBuyListCheckout={() => {
+                setCheckoutOrigin({ view, fromPricing: true });
+                setPricingOpen(false);
+                setView("purchase");
+              }}
+              hideOptionSwitcher
+              salesConfirmInline
+              scrollHint
+              fixedOption="b3"
+              fixedGroupStyle="sections"
+            />
+          )}
+        </PricingSheet>
+      )}
+
       {toast && (
         <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />
       )}
+
+      {/* ── MCP connector awareness ── */}
+      {mcp.settingsOpen && <SettingsSheet />}
+      {exportToast && <ExportStartedToast {...exportToast} onClose={() => setExportToast(null)} />}
+      <McpWhatsNewCard suppressed={!awarenessCalm} />
+      <AwarenessDemoSwitcher />
     </div>
   );
 }
