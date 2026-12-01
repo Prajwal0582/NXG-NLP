@@ -3,15 +3,9 @@ import type { BillingPeriod, PlanId } from "../data/pricingPlans";
 import { PLANS } from "../data/pricingPlans";
 
 /**
- * Two checkout explorations (Nov 19), switchable from the pill under "Checkout" or ?checkout=a|b:
- * A — fixed payment plan: billing cards show plan prices; credits are a separate card.
- * B — dynamic payment plan: billing + credits in one card; both billing prices include the credits.
+ * Checkout — dynamic payment plan (Option B, chosen Nov 24; Figma "Pricing - Delivery 2", section 11).
+ * Billing + credits in one card; both billing prices include the credits chosen on the slider.
  */
-export type CheckoutOption = "a" | "b";
-
-function readCheckoutOption(): CheckoutOption {
-  return new URLSearchParams(window.location.search).get("checkout") === "b" ? "b" : "a";
-}
 
 interface SubscriptionCheckoutViewProps {
   planId: Exclude<PlanId, "buy-list">;
@@ -28,8 +22,8 @@ const PLAN_META = {
 
 /** Extra credits beyond plan inclusion — same $0.15/credit rate as the pricing page. */
 const CREDIT_RATE_MONTHLY = 0.15;
-/** Annual bonus credits on Pro / Team — phase 2 (needs NXG ↔ OES automation); 0 in phase 1. */
-const ANNUAL_BONUS = 0;
+/** Annual bonus credits on Pro / Team annual only (Surbhi, Dec 1). Not counted toward the 60,000/yr limit. */
+const ANNUAL_BONUS = 1000;
 /** Self-serve credit cap: 5,000/mo (60,000/yr). One step past it = "Contact sales" (Surbhi, Nov 18). */
 const CREDIT_MAX = 5000;
 /**
@@ -140,7 +134,7 @@ function PriceWithList({ list, pay }: { list?: number; pay: number }) {
       {list !== undefined && list > pay && (
         <span className="text-sm font-medium leading-5 text-[#98A2B3] line-through">{formatMoney(list)}</span>
       )}
-      <MoneyParts amount={pay} />
+      <span className="text-base font-medium leading-6 text-[#1D2939]">{formatMoney(pay)}</span>
     </span>
   );
 }
@@ -156,6 +150,7 @@ export default function SubscriptionCheckoutView({
   const [billing, setBilling] = useState<BillingPeriod>(initialBilling);
   // Start at what the plan includes (Basic: 0) — extra credits are opt-in.
   const [credits, setCredits] = useState<number>(meta.includedCredits);
+  /** Pro / Team (plans that include credits) get the bonus on annual billing. */
   const hasBonus = ANNUAL_BONUS > 0 && meta.includedCredits > 0;
   const [buyerIntent, setBuyerIntent] = useState(false);
   const [purchaseSignals, setPurchaseSignals] = useState(false);
@@ -164,14 +159,6 @@ export default function SubscriptionCheckoutView({
 
   const renewDate = useMemo(() => formatRenewDate(addOneYear(new Date())), []);
 
-  const [option, setOption] = useState<CheckoutOption>(readCheckoutOption);
-  function changeOption(next: CheckoutOption) {
-    setOption(next);
-    const url = new URL(window.location.href);
-    if (next === "a") url.searchParams.delete("checkout");
-    else url.searchParams.set("checkout", next);
-    window.history.replaceState(window.history.state, "", url);
-  }
 
   /** Slider/value box show credits per billing period: monthly → /mo, annual → /yr (×12). */
   const unit = billing === "annual" ? 12 : 1;
@@ -204,8 +191,9 @@ export default function SubscriptionCheckoutView({
   const selectedSubtotal = planPay + creditPay + addonCharge;
   const payable = selectedSubtotal;
 
-  /** Option B: billing-card prices include the chosen credits (both periods, same credit level). */
-  const dyn = option === "b";
+  /** Billing-card prices include the chosen credits (both periods, same credit level). */
+  const dyn = true;
+  const hasCredits = meta.includedCredits > 0;
   const monthlyCardPrice = meta.monthly + (dyn ? creditMonthly : 0);
   const annualCardList = meta.annualList + (dyn ? creditAnnualList : 0);
   const annualCardPay = meta.annualPay + (dyn ? creditAnnualPay : 0);
@@ -227,8 +215,8 @@ export default function SubscriptionCheckoutView({
             <span className="pt-2.5 text-base font-semibold leading-6">/mo</span>
           </p>
           <p className="mt-2 w-full text-sm font-medium leading-5 text-[#475467]">Pay monthly • Annual contract</p>
-          {dyn && !overCap && credits > 0 && (
-            <p className="mt-1 text-xs leading-[18px] text-[#667085]">Includes {credits.toLocaleString()} credits/mo</p>
+          {hasCredits && !overCap && (
+            <p className="mt-2 text-xs leading-[18px] text-[#667085]">Includes {credits.toLocaleString()} credits/mo</p>
           )}
         </button>
 
@@ -251,14 +239,18 @@ export default function SubscriptionCheckoutView({
             </p>
           </div>
           <div className="mt-2 inline-flex h-6 items-center rounded bg-[#F2F9F7] px-2">
-            <p className="text-xs font-medium leading-[18px] text-[#0D7867]">
-              {hasBonus
-                ? `Upfront payment for 10 months + get ${ANNUAL_BONUS.toLocaleString()} bonus credits`
-                : "Upfront payment for 10 months"}
-            </p>
+            <p className="text-xs font-medium leading-[18px] text-[#0D7867]">Upfront payment for 10 months</p>
           </div>
-          {dyn && !overCap && credits > 0 && (
-            <p className="mt-1 text-xs leading-[18px] text-[#667085]">Includes {(credits * 12).toLocaleString()} credits/yr</p>
+          {hasCredits && !overCap && (
+            <p className="mt-2 text-xs leading-[18px] text-[#667085]">
+              Includes {(credits * 12).toLocaleString()} credits/yr
+              {hasBonus && (
+                <>
+                  <br />
+                  <span className="text-[#0D7867]">+ {ANNUAL_BONUS.toLocaleString()} bonus credits</span>
+                </>
+              )}
+            </p>
           )}
         </button>
       </div>
@@ -278,9 +270,9 @@ export default function SubscriptionCheckoutView({
         <output
           aria-live="polite"
           aria-label={annual ? "Credits per year" : "Credits per month"}
-          className="min-w-[72px] rounded-lg border border-[#D0D5DD] bg-[#F9FAFB] px-2 py-1 text-right text-sm font-medium leading-5 text-[#475467] tabular-nums"
+          className="text-right text-base font-semibold leading-6 text-[#1D2939] tabular-nums"
         >
-          {creditsLabel}
+          {creditsLabel} credits{periodSuffix}
         </output>
       </div>
 
@@ -301,7 +293,6 @@ export default function SubscriptionCheckoutView({
         />
         <div className="mt-1 flex justify-between text-xs leading-[18px] text-[#98A2B3]">
           <span>{(sliderMin * unit).toLocaleString()}</span>
-          <span>Steps of {(CREDIT_STEP * unit).toLocaleString()}</span>
           <span>{(CREDIT_MAX * unit).toLocaleString()}+</span>
         </div>
       </div>
@@ -327,12 +318,10 @@ export default function SubscriptionCheckoutView({
           </div>
         </div>
       ) : (
-        <p className="mt-1 text-xs font-normal leading-[18px] text-[#667085]">
-          {meta.includedCredits === 0
-            ? `Your selected plan does not include any shared credits. Add credits in packs of ${(CREDIT_STEP * unit).toLocaleString()} before checkout.`
-            : annual
-              ? `${plan.name} includes ${(meta.includedCredits * 12).toLocaleString()} credits/yr, provided upfront${hasBonus ? ` + ${ANNUAL_BONUS.toLocaleString()} annual bonus credits` : ""}. Need more? Add packs of ${(CREDIT_STEP * 12).toLocaleString()} before checkout.`
-              : `${plan.name} includes ${meta.includedCredits.toLocaleString()} credits/mo. Need more? Add packs of ${CREDIT_STEP.toLocaleString()} before checkout.`}
+        <p className="mt-1 text-xs font-normal leading-[18px] text-[#475467]">
+          {annual
+            ? `${plan.name} includes ${(meta.includedCredits * 12).toLocaleString()} credits per year, available upfront. Need more? Increase your annual credits in increments of ${(CREDIT_STEP * 12).toLocaleString()}.`
+            : `${plan.name} includes ${meta.includedCredits.toLocaleString()} credits per month. Need more? Increase your monthly credits in increments of ${CREDIT_STEP.toLocaleString()}.`}
         </p>
       )}
     </>
@@ -350,32 +339,10 @@ export default function SubscriptionCheckoutView({
             aria-label="Back"
           >
             <svg viewBox="0 0 20 20" fill="none" className="size-5" stroke="currentColor" strokeWidth="1.6" aria-hidden>
-              <path d="M12 5L7 10l5 5" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M16.5 10h-13M8.5 4.5 3 10l5.5 5.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
           <h1 className="text-xl font-medium leading-[30px] tracking-[0.2px] text-[#1D2939]">Checkout</h1>
-          {/* Prototype-only: compare the two checkout explorations */}
-          <div role="group" aria-label="Checkout option (prototype)" className="ml-auto flex items-center gap-2 rounded-full border border-dashed border-[#B692F6] bg-white p-1 pl-3 text-xs">
-            <span className="font-medium text-[#6941C6]">Prototype</span>
-            {(
-              [
-                { id: "a", label: "A · Fixed payment plan" },
-                { id: "b", label: "B · Dynamic payment plan" },
-              ] as const
-            ).map((o) => (
-              <button
-                key={o.id}
-                type="button"
-                aria-pressed={option === o.id}
-                onClick={() => changeOption(o.id)}
-                className={`rounded-full px-3 py-1 font-medium transition-colors ${
-                  option === o.id ? "bg-[#6941C6] text-white" : "text-[#475467] hover:bg-[#F4EBFF]"
-                }`}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
         </div>
       </div>
 
@@ -383,31 +350,23 @@ export default function SubscriptionCheckoutView({
         <div className="mx-auto flex w-full max-w-[1400px] flex-col items-start gap-6 lg:flex-row">
           {/* Left column */}
           <div className="flex min-w-0 flex-1 flex-col gap-6">
-            {option === "a" ? (
-              <>
-                {/* A — Payment plan (fixed prices) */}
-                <div className="rounded-lg border border-[#D0D5DD] bg-white p-4 shadow-[0_1px_2px_rgba(71,84,103,0.04)]">
-                  <h2 className="mb-4 text-base font-semibold leading-6 text-[#1D2939]">Payment plan</h2>
-                  {billingCards}
-                </div>
-                {/* A — Configure credits */}
-                <div className="rounded-lg border border-[#D0D5DD] bg-white p-4 shadow-[0_1px_2px_rgba(71,84,103,0.04)]">
-                  {creditsControl}
-                </div>
-              </>
-            ) : (
-              /* B — one card: billing prices update with the credits chosen below */
-              <div className="rounded-lg border border-[#D0D5DD] bg-white p-4 shadow-[0_1px_2px_rgba(71,84,103,0.04)]">
-                <div className="mb-4 flex items-start justify-between gap-4">
-                  <div>
-                    <h2 className="text-base font-semibold leading-6 text-[#1D2939]">Payment plan</h2>
-                    <p className="mt-0.5 text-sm leading-5 text-[#667085]">Prices include the credits you choose below.</p>
-                  </div>
-                </div>
-                {billingCards}
-                <div className="mt-5 border-t border-[#EAECF0] pt-4">{creditsControl}</div>
+            {/* Payment plan — billing prices update with the credits chosen below */}
+            <div className="rounded-lg border border-[#D0D5DD] bg-white p-4 shadow-[0_1px_2px_rgba(71,84,103,0.04)]">
+              <div className="mb-4">
+                <h2 className="text-base font-semibold leading-6 text-[#1D2939]">Payment plan</h2>
+                {hasCredits && (
+                  <p className="mt-2 text-sm leading-5 text-[#667085]">Prices include the credits you choose below.</p>
+                )}
               </div>
-            )}
+              {billingCards}
+              {hasCredits ? (
+                <div className="mt-5 border-t border-[#EAECF0] pt-5">{creditsControl}</div>
+              ) : (
+                <p className="mt-3 text-xs leading-[18px] text-[#475467]">
+                  {plan.name} doesn’t include credits. Buy credits in-app as you need them, at {formatMoney(CREDIT_RATE_MONTHLY)} per credit.
+                </p>
+              )}
+            </div>
 
             {/* Additional features */}
             <div className="rounded-lg border border-[#D0D5DD] bg-white p-4 shadow-[0_1px_2px_rgba(71,84,103,0.04)]">
@@ -520,161 +479,72 @@ export default function SubscriptionCheckoutView({
           {/* Order summary — Figma ~525px */}
           <div className="w-full shrink-0 lg:w-[525px]">
             <div className="sticky top-6 flex flex-col gap-4 rounded-lg border border-[#D0D5DD] bg-white p-6">
-              <div>
-                <h2 className="text-lg font-semibold leading-7 text-[#344054]">Order Summary</h2>
-                <p className="mt-1 text-sm font-normal leading-5 text-[#475467]">
-                  {billing === "annual"
-                    ? "Annual contract · one upfront payment"
-                    : "Annual contract · monthly payments"}
-                </p>
-              </div>
+              <h2 className="text-lg font-semibold leading-7 text-[#344054]">Order Summary</h2>
 
               <div className="flex flex-col gap-3">
-                <div className="flex items-start gap-0.5">
-                  <p className="flex-1 text-base font-medium leading-6 text-[#344054]">
-                    {plan.name} Plan (
-                    {meta.includedCredits === 0
-                      ? "no credits included"
-                      : billing === "annual"
-                        ? `${(meta.includedCredits * 12).toLocaleString()} credits`
-                        : `${meta.includedCredits.toLocaleString()} credits/mo`}{" "}
-                    · {meta.seats} seat
-                    {meta.seats > 1 ? "s" : ""})
-                  </p>
-                  <PriceWithList list={annual ? planList : undefined} pay={planPay} />
+                {/* Plan + the credits chosen (one line, prices include the credits) */}
+                <div className="flex items-start gap-2">
+                  <div className="flex-1">
+                    <p className="text-base font-normal leading-6 text-[#1D2939]">
+                      {plan.name} Plan - {hasCredits ? `${creditsLabel} credits${periodSuffix}` : "no credits included"}
+                    </p>
+                    <p className="text-xs leading-[18px] text-[#667085]">
+                      ({meta.seats} license{meta.seats > 1 ? "s" : ""} {annual ? "for 1 year" : "billed monthly"})
+                    </p>
+                  </div>
+                  {overCap ? (
+                    <span className="whitespace-nowrap text-base font-medium leading-6 text-[#475467]">Contact sales</span>
+                  ) : (
+                    <PriceWithList list={annual ? planList + creditList : undefined} pay={planPay + creditPay} />
+                  )}
                 </div>
 
-                {extraCredits > 0 && (
-                  <div className="flex items-start gap-0.5 border-b border-[#D0D5DD] pb-4">
-                    <p className="flex-1 text-base font-medium leading-6 text-[#344054]">
-                      Additional credits
-                      <br />
-                      <span className="text-sm font-normal text-[#667085]">
-                        ({(extraCredits * unit).toLocaleString()} credits{periodSuffix} · {formatMoney(CREDIT_RATE_MONTHLY)}/ea
-                        {annual ? " · 10 mo billed" : ""})
-                      </span>
+                {annual && hasBonus && (
+                  <div className="flex items-start gap-2">
+                    <p className="flex-1 text-base font-normal leading-6 text-[#1D2939]">
+                      Bonus credits - {ANNUAL_BONUS.toLocaleString()} credits
                     </p>
-                    <PriceWithList list={annual ? creditList : undefined} pay={creditPay} />
-                  </div>
-                )}
-
-                {overCap && (
-                  <div className="flex items-start gap-0.5 border-b border-[#D0D5DD] pb-4">
-                    <p className="flex-1 text-base font-medium leading-6 text-[#344054]">
-                      Additional credits
-                      <br />
-                      <span className="text-sm font-normal text-[#667085]">More than {capLabel} · priced by sales</span>
-                    </p>
-                    <span className="whitespace-nowrap text-base font-medium leading-6 text-[#475467]">Contact sales</span>
+                    {overCap ? (
+                      <span className="text-base font-medium leading-6 text-[#475467]">—</span>
+                    ) : (
+                      <span className="text-base font-medium leading-6 text-[#0D7867]">Free</span>
+                    )}
                   </div>
                 )}
 
                 {buyerIntent && (
-                  <div className="flex items-start gap-0.5 border-b border-[#D0D5DD] pb-4">
-                    <p className="flex-1 whitespace-pre-wrap text-base font-medium leading-6 text-[#344054]">
-                      Buyer Intent Add-on
-                      <br />
-                      ($50/mo · $500/yr included)
-                    </p>
-                    <MoneyParts amount={billing === "annual" ? 500 : 50} />
+                  <div className="flex items-start gap-2">
+                    <p className="flex-1 text-base font-normal leading-6 text-[#1D2939]">Buyer Intent Add-on</p>
+                    <PriceWithList list={annual ? ADDON_MONTHLY * 12 : undefined} pay={annual ? ADDON_MONTHLY * 10 : ADDON_MONTHLY} />
                   </div>
                 )}
 
                 {purchaseSignals && (
-                  <div className="flex items-start gap-0.5 border-b border-[#D0D5DD] pb-4">
-                    <p className="flex-1 whitespace-pre-wrap text-base font-medium leading-6 text-[#344054]">
-                      Purchase Signals Add-on
-                      <br />
-                      ($50/mo · $500/yr included)
-                    </p>
-                    <MoneyParts amount={billing === "annual" ? 500 : 50} />
+                  <div className="flex items-start gap-2">
+                    <p className="flex-1 text-base font-normal leading-6 text-[#1D2939]">Purchase Signals Add-on</p>
+                    <PriceWithList list={annual ? ADDON_MONTHLY * 12 : undefined} pay={annual ? ADDON_MONTHLY * 10 : ADDON_MONTHLY} />
                   </div>
                 )}
 
-                <div className="flex items-start gap-0.5">
-                  <p className="flex-1 text-base font-medium leading-6 text-[#344054]">
-                    Selected plan + Add-on (If any)
-                  </p>
-                  <MoneyParts amount={selectedSubtotal} />
-                </div>
-
-                {billing === "annual" && (
-                  <>
-                    <div className="flex items-start gap-0.5">
-                      <p className="flex-1 text-base font-normal leading-6 text-[#344054]">
-                        Annual savings included (pay for only 10 months)
-                      </p>
-                      <span className="whitespace-nowrap text-lg font-semibold leading-7 text-[#0D7867]">
-                        {formatMoney(savings)}
-                      </span>
-                    </div>
-                    {hasBonus && (
-                      <div className="flex items-start gap-0.5">
-                        <p className="flex-1 text-base font-normal leading-6 text-[#344054]">Bonus credits</p>
-                        <span className="text-lg font-semibold leading-7 text-[#0D7867]">+{ANNUAL_BONUS.toLocaleString()}</span>
-                      </div>
-                    )}
-                  </>
-                )}
-
-                <div className="flex items-start gap-0.5">
-                  <p className="flex-1 text-base font-normal leading-6 text-[#344054]">Estimated tax</p>
-                  <MoneyParts amount={0} size="lg" />
+                <div className="flex items-start gap-2">
+                  <p className="flex-1 text-base font-normal leading-6 text-[#344054]">Tax</p>
+                  {overCap ? <span className="text-base font-medium leading-6 text-[#475467]">—</span> : <MoneyParts amount={0} size="lg" />}
                 </div>
               </div>
 
               <div className="border-b border-[#D0D5DD]" />
 
-              <div className="flex items-start gap-0.5">
+              <div className="flex items-center gap-2">
                 <p className="flex-1 text-lg font-semibold leading-7 text-[#344054]">Payable amount</p>
-                <span className="whitespace-nowrap text-[#1D2939]">
-                  <MoneyParts amount={payable} size="xl" />
-                  <span className="text-sm font-medium leading-5">{billing === "monthly" ? "/mo" : "/yr"}</span>
-                </span>
+                {overCap ? <span className="text-base font-medium leading-6 text-[#475467]">—</span> : <MoneyParts amount={payable} size="xl" />}
               </div>
 
               <label className="flex cursor-pointer items-center gap-2">
                 <CheckBox checked={termsAgreed} onChange={setTermsAgreed} />
                 <span className="text-sm font-normal leading-5 text-[#667085]">
-                  I agree to{" "}
-                  <span className="text-[#00A0DC]">Terms and Conditions</span> and authorize recurring
-                  charges.
+                  I agree to the <span className="text-[#00A0DC]">Terms &amp; Conditions</span>
                 </span>
               </label>
-
-              {billing === "annual" ? (
-                <div className="rounded-lg border border-[#CAE6F9] bg-[#F1F9FD] p-4">
-                  <div className="flex items-start gap-2">
-                    <svg viewBox="0 0 14 14" className="mt-0.5 size-3.5 shrink-0 text-[#00729F]" fill="none" aria-hidden>
-                      <rect x="1.5" y="3.5" width="11" height="8" rx="1.2" stroke="currentColor" strokeWidth="1.2" />
-                      <path d="M1.5 6h11" stroke="currentColor" strokeWidth="1.2" />
-                    </svg>
-                    <div className="text-xs font-medium leading-[18px] text-[#00729F]">
-                      <p>Annual billing</p>
-                      <p className="mt-1 font-normal text-[#475467]">
-                        One upfront payment · 12 months access · Only 10 months billed. Auto-renews yearly ·{" "}
-                        <span className="font-medium text-[#00729F]">Renews on {renewDate}</span>
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="rounded-lg border border-[#CAE6F9] bg-[#F1F9FD] p-4">
-                  <div className="flex items-start gap-2">
-                    <svg viewBox="0 0 14 14" className="mt-0.5 size-3.5 shrink-0 text-[#00729F]" fill="none" aria-hidden>
-                      <rect x="1.5" y="3.5" width="11" height="8" rx="1.2" stroke="currentColor" strokeWidth="1.2" />
-                      <path d="M1.5 6h11" stroke="currentColor" strokeWidth="1.2" />
-                    </svg>
-                    <div className="text-xs font-medium leading-[18px] text-[#00729F]">
-                      <p>Monthly billing</p>
-                      <p className="mt-1 font-normal text-[#475467]">
-                        Charged monthly under an annual contract. Auto-renews ·{" "}
-                        <span className="font-medium text-[#00729F]">Renews on {renewDate}</span>
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
 
               <button
                 type="button"
