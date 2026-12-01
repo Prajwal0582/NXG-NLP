@@ -272,7 +272,7 @@ export default function Sidebar({
       </div>
 
       {/* Nav items */}
-      <nav className="flex flex-1 flex-col gap-2 overflow-y-auto p-4">
+      <nav className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-4">
         {navItems.map((item) => {
           const isActive =
             (item.id === "search" && isSearchActive) || (item.id === "saved-lists" && isListActive);

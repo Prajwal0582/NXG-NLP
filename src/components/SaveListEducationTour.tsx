@@ -98,19 +98,22 @@ export default function SaveListEducationTour({ onComplete }: SaveListEducationT
 
   const vw = typeof window === "undefined" ? 1280 : window.innerWidth;
   const vh = typeof window === "undefined" ? 800 : window.innerHeight;
+  // Small screens: the card never exceeds the screen (16px gutters); centred when its target is hidden in the menu.
+  const cardW = Math.min(CARD_WIDTH, vw - 32);
   const cardHeightEstimate = 220;
-  let cardLeft = hole ? hole.left + hole.width + CARD_GAP : 272;
+  let cardLeft = hole ? hole.left + hole.width + CARD_GAP : Math.max(16, (vw - cardW) / 2);
   let cardTop = hole ? hole.top : 80;
-  if (cardLeft + CARD_WIDTH > vw - 16) {
-    cardLeft = Math.max(16, vw - CARD_WIDTH - 16);
+  if (cardLeft + cardW > vw - 16) {
+    cardLeft = Math.max(16, vw - cardW - 16);
   }
   if (cardTop + cardHeightEstimate > vh - 16) {
     cardTop = Math.max(16, vh - cardHeightEstimate - 16);
   }
   if (hole && cardLeft < hole.left + hole.width && cardTop < hole.top + hole.height) {
-    cardLeft = Math.min(vw - CARD_WIDTH - 16, hole.left + hole.width + CARD_GAP);
+    cardLeft = Math.min(vw - cardW - 16, hole.left + hole.width + CARD_GAP);
   }
 
+  cardLeft = Math.max(16, Math.min(cardLeft, vw - cardW - 16));
   const arrowTop = hole
     ? Math.min(Math.max(hole.top + hole.height / 2 - cardTop - 8, 28), 160)
     : 40;
@@ -152,13 +155,13 @@ export default function SaveListEducationTour({ onComplete }: SaveListEducationT
 
       <div
         className="pointer-events-auto absolute"
-        style={{ top: cardTop, left: cardLeft, width: CARD_WIDTH }}
+        style={{ top: cardTop, left: cardLeft, width: cardW }}
         role="dialog"
         aria-labelledby="save-list-tour-title"
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className="absolute -left-2 size-4 rotate-45 bg-g-white"
+          className={`absolute -left-2 size-4 rotate-45 bg-g-white ${hole ? "" : "hidden"}`}
           style={{ top: arrowTop }}
           aria-hidden
         />

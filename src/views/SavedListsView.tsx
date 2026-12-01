@@ -587,7 +587,7 @@ function SavedListDetail({
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Header: back arrow + title + date (per Figma 839:20612) */}
-      <div className="px-7 pt-6 pb-0 shrink-0">
+      <div className="px-4 pt-6 pb-0 shrink-0 sm:px-7">
         <div className="flex items-start gap-2 mb-0">
           <button onClick={onBack} className="text-[#475467] hover:text-[#1d2939] transition-colors mt-1 shrink-0">
             <svg viewBox="0 0 28 28" fill="none" className="size-7">
@@ -595,7 +595,7 @@ function SavedListDetail({
             </svg>
           </button>
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-[20px] font-medium leading-[30px] tracking-[0.2px] text-[#1d2939]">{card.name}</h2>
               {card.source === "smart" && (
                 /* Badge / Smart Search (Figma 1417:14863) — next to the list title */
@@ -636,11 +636,11 @@ function SavedListDetail({
       {/* Content area */}
       <div className="flex-1 overflow-y-auto">
         {detailTab === "list" && (
-          <div className="px-7">
+          <div className="px-4 sm:px-7">
             {/* Toolbar (Figma 839:20628): white bg, rounded-t, p-4, count + action buttons */}
-            <div className="flex items-center justify-between bg-white rounded-t-lg p-4 mt-4">
+            <div className="flex flex-col gap-3 bg-white rounded-t-lg p-4 mt-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-[16px] font-medium leading-[24px] text-[#1d2939]">12,931 businesses</p>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button type="button" className="flex items-center gap-2 border border-[#d0d5dd] rounded-md px-3 py-1.5 bg-white hover:bg-[#f9fafb] text-[14px] font-medium leading-[20px] text-[#475467] transition-colors">
                   <MegaphoneIcon />
                   Start a campaign
@@ -684,8 +684,8 @@ function SavedListDetail({
             </div>
 
             {/* Data table (Figma 839:20638) */}
-            <div className="border border-[#eaecf0] rounded-b-lg overflow-hidden mb-8">
-              <table className="w-full">
+            <div className="border border-[#eaecf0] rounded-b-lg overflow-x-auto mb-8">
+              <table className="w-full min-w-[900px]">
                 {/* Column header (Figma 839:20640 header row) */}
                 <thead>
                   <tr className="bg-[#f9fafb] border-b border-[#eaecf0] h-9">
@@ -823,7 +823,7 @@ function SavedListDetail({
         )}
 
         {detailTab === "map" && (
-          <div className="px-7 pt-6 pb-10">
+          <div className="px-4 pt-6 pb-10 sm:px-7">
             <div className="bg-[#f9fafb] border border-[#eaecf0] rounded-xl p-10 text-center text-sm text-[#667085]">
               <svg viewBox="0 0 24 24" fill="none" className="size-10 mx-auto mb-3 text-[#d0d5dd]" stroke="currentColor" strokeWidth="1.2"><circle cx="12" cy="10" r="3" /><path d="M12 2C7.58 2 4 5.58 4 10c0 5.25 8 12 8 12s8-6.75 8-12c0-4.42-3.58-8-8-8z" /></svg>
               Map view coming soon
@@ -832,7 +832,7 @@ function SavedListDetail({
         )}
 
         {detailTab === "insights" && (
-          <div className="px-7 pt-6 pb-10 space-y-4">
+          <div className="px-4 pt-6 pb-10 space-y-4 sm:px-7">
             {card.source === "smart" && (
               <AiCriteriaCard
                 prompt={card.prompt ?? card.name}
@@ -939,10 +939,10 @@ export default function SavedListsView({
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Tab header row */}
-      <div className="px-6 pt-5 pb-0 shrink-0">
-        <div className="flex items-center justify-between">
+      <div className="px-4 pt-5 pb-0 shrink-0 sm:px-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           {/* Tabs */}
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-6 whitespace-nowrap">
             <button
               onClick={() => setActiveTab("saved")}
               className="flex flex-col gap-1 items-start"
@@ -969,14 +969,14 @@ export default function SavedListsView({
 
           {/* Action buttons */}
           <div className="flex items-center gap-2">
-            <button className="flex items-center gap-2 border border-[#d0d5dd] rounded-lg px-5 py-3 bg-white hover:bg-[#f9fafb] transition-colors">
+            <button className="flex items-center gap-2 whitespace-nowrap border border-[#d0d5dd] rounded-lg px-4 py-2.5 sm:px-5 sm:py-3 bg-white hover:bg-[#f9fafb] transition-colors">
               <GemIcon />
               <span className="text-base font-medium text-[#475467]">Import</span>
             </button>
             <button
               type="button"
               onClick={onSearchLeads}
-              className="bg-[#008dc3] border border-[#008dc3] text-white text-base font-medium px-5 py-3 rounded-lg hover:bg-[#007aab] transition-colors"
+              className="whitespace-nowrap bg-[#008dc3] border border-[#008dc3] text-white text-base font-medium px-4 py-2.5 sm:px-5 sm:py-3 rounded-lg hover:bg-[#007aab] transition-colors"
             >
               Search for leads
             </button>
@@ -985,14 +985,14 @@ export default function SavedListsView({
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto px-6 pt-6 pb-10">
+      <div className="flex-1 overflow-y-auto px-4 pt-6 pb-10 sm:px-6">
         <div className="max-w-full">
           {/* C · MCP connector contextual banner (awareness concept) */}
           {activeTab === "saved" && <McpSavedListsBanner listName={lists[0]?.name ?? "saved lists"} />}
 
           {/* Search + filters */}
-          <div className="flex items-center gap-4 mb-4">
-            <div className="flex-1 max-w-[376px]">
+          <div className="flex flex-col gap-3 mb-4 sm:flex-row sm:items-center sm:gap-4">
+            <div className="flex-1 sm:max-w-[376px]">
               <div className="flex items-center gap-2 border border-[#d0d5dd] rounded-lg px-4 py-2 h-10 bg-white">
                 <SearchIcon />
                 <input
@@ -1002,9 +1002,9 @@ export default function SavedListsView({
                 />
               </div>
             </div>
-            <div className="flex-1" />
-            <div className="flex items-center gap-2 shrink-0">
-              <div className="relative w-[183px]">
+            <div className="hidden flex-1 sm:block" />
+            <div className="flex items-center gap-2 sm:shrink-0">
+              <div className="relative flex-1 sm:w-[183px] sm:flex-none">
                 <select className="appearance-none w-full border border-[#d0d5dd] rounded-lg px-4 py-2 h-10 text-sm text-[#475467] bg-white pr-9 focus:outline-none focus:border-[#008dc3] focus:ring-1 focus:ring-[#008dc3] cursor-pointer">
                   <option>All Businesses</option>
                   <option>US Businesses</option>
@@ -1014,7 +1014,7 @@ export default function SavedListsView({
                   <ChevronDown />
                 </span>
               </div>
-              <div className="relative w-[183px]">
+              <div className="relative flex-1 sm:w-[183px] sm:flex-none">
                 <select className="appearance-none w-full border border-[#d0d5dd] rounded-lg px-4 py-2 h-10 text-sm text-[#475467] bg-white pr-9 focus:outline-none focus:border-[#008dc3] focus:ring-1 focus:ring-[#008dc3] cursor-pointer">
                   <option>Created by all</option>
                   <option>Created by me</option>
@@ -1027,7 +1027,7 @@ export default function SavedListsView({
           </div>
 
           {/* Cards grid */}
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {savingName && (
               <SavingAudienceCard name={savingName} progress={savingProgress} />
             )}

@@ -61,12 +61,12 @@ export default function ScenarioFab({ current, onJump, designOptions }: Scenario
   }
 
   return (
-    <div ref={panelRef} className="fixed bottom-4 right-4 z-[95] flex flex-col items-end gap-3 max-sm:bottom-[136px] max-sm:right-3">
+    <div ref={panelRef} className="fixed bottom-4 right-4 z-[95] flex flex-col items-end gap-3 max-sm:bottom-auto max-sm:top-[45%] max-sm:right-2">
       {open && (
         <div
           role="dialog"
           aria-label="Prototype scenarios"
-          className="flex max-h-[min(720px,calc(100vh-200px))] w-[min(380px,calc(100vw-24px))] flex-col overflow-hidden rounded-xl border border-g-gray-200 bg-white shadow-[0px_20px_24px_-4px_rgba(16,24,40,0.08),0px_8px_8px_-4px_rgba(16,24,40,0.03)] animate-fade-in"
+          className="flex max-h-[min(720px,calc(100vh-96px))] w-[380px] flex-col max-sm:fixed max-sm:left-3 max-sm:right-3 max-sm:top-[72px] max-sm:w-auto max-sm:max-h-[calc(100vh-96px)] overflow-hidden rounded-xl border border-g-gray-200 bg-white shadow-[0px_20px_24px_-4px_rgba(16,24,40,0.08),0px_8px_8px_-4px_rgba(16,24,40,0.03)] animate-fade-in"
         >
           <div className="flex items-start gap-3 border-b border-g-gray-200 px-4 py-3">
             <div className="min-w-0 flex-1">
@@ -200,7 +200,7 @@ export default function ScenarioFab({ current, onJump, designOptions }: Scenario
         aria-expanded={open}
         aria-label="Scenarios"
         title="Prototype scenarios"
-        className="group flex size-11 items-center justify-center rounded-full bg-g-gray-800 text-white shadow-[0px_12px_16px_-4px_rgba(16,24,40,0.18),0px_4px_6px_-2px_rgba(16,24,40,0.08)] transition-colors hover:bg-g-gray-700"
+        className="group flex size-11 max-sm:size-9 max-sm:opacity-90 items-center justify-center rounded-full bg-g-gray-800 text-white shadow-[0px_12px_16px_-4px_rgba(16,24,40,0.18),0px_4px_6px_-2px_rgba(16,24,40,0.08)] transition-colors hover:bg-g-gray-700"
       >
         <FontAwesomeIcon icon={open ? faXmark : faLayerGroup} className="text-base" />
       </button>

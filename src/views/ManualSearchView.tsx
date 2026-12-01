@@ -467,8 +467,9 @@ export default function ManualSearchView({
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-white">
       {/* Header */}
-      <div className="shrink-0 px-6 pt-4 pb-3">
-        <div className="flex items-start justify-between gap-4">
+      <div className="shrink-0 px-4 pt-4 pb-3 sm:px-6">
+        {/* Mobile (Figma 09 · Mobile): title, then the actions wrap underneath */}
+        <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
           <div className="flex items-start gap-2">
             <button
               type="button"
@@ -485,7 +486,7 @@ export default function ManualSearchView({
               </p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
             <button
               type="button"
               onClick={onSmartSearch}
@@ -523,14 +524,14 @@ export default function ManualSearchView({
       </div>
 
       {/* Body */}
-      <div className="relative flex-1 overflow-y-auto px-6 pb-8">
+      <div className="relative flex-1 overflow-y-auto px-4 pb-8 sm:px-6">
         <div className="w-full" ref={suggestRef}>
-          {/* Search row */}
-          <div className="relative mb-2 flex items-center gap-2">
+          {/* Search row — mobile stacks the fields (Yellowstone pattern) */}
+          <div className="relative mb-2 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
             <div className="relative shrink-0">
               <select
                 defaultValue="US Businesses"
-                className="h-10 appearance-none cursor-pointer rounded-lg border border-[#D0D5DD] bg-white py-0 pl-3 pr-8 text-sm font-medium text-[#344054] hover:bg-[#F9FAFB] focus:border-[#016DEE] focus:outline-none focus:ring-1 focus:ring-[#016DEE]"
+                className="h-10 w-full appearance-none cursor-pointer rounded-lg border border-[#D0D5DD] bg-white py-0 pl-3 pr-8 text-sm font-medium text-[#344054] hover:bg-[#F9FAFB] focus:border-[#016DEE] focus:outline-none focus:ring-1 focus:ring-[#016DEE]"
               >
                 <option>US Businesses</option>
                 <option>US Consumers</option>
@@ -541,7 +542,7 @@ export default function ManualSearchView({
             </div>
 
             <div
-              className={`relative flex h-10 min-w-0 flex-1 items-center rounded-lg border bg-white transition-colors ${
+              className={`relative flex h-10 min-w-0 flex-1 basis-10 items-center rounded-lg border bg-white transition-colors ${
                 showSuggestions || (phase !== "idle" && query)
                   ? "border-[#016DEE] ring-1 ring-[#016DEE]"
                   : "border-[#D0D5DD] focus-within:border-[#016DEE] focus-within:ring-1 focus-within:ring-[#016DEE]"
@@ -589,7 +590,7 @@ export default function ManualSearchView({
               </div>
             </div>
 
-            <div className="relative flex h-10 min-w-0 flex-1 items-center rounded-lg border border-[#D0D5DD] bg-white focus-within:border-[#016DEE] focus-within:ring-1 focus-within:ring-[#016DEE]">
+            <div className="relative flex h-10 min-w-0 flex-1 basis-10 items-center rounded-lg border border-[#D0D5DD] bg-white focus-within:border-[#016DEE] focus-within:ring-1 focus-within:ring-[#016DEE]">
               <span className="pointer-events-none absolute left-3 text-[#667085]">
                 <SearchIcon />
               </span>

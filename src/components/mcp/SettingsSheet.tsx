@@ -264,7 +264,7 @@ export default function SettingsSheet({
               type="button"
               onClick={() => setSection("subscription")}
               aria-label="Back to Settings"
-              className="absolute left-8 top-10 z-10 flex size-9 items-center justify-center rounded-lg text-[#475467] hover:bg-[#F2F4F7]"
+              className="absolute left-3 top-3 z-10 sm:left-8 sm:top-10 flex size-9 items-center justify-center rounded-lg text-[#475467] hover:bg-[#F2F4F7]"
             >
               <FontAwesomeIcon icon={faArrowLeft} className="text-[18px]" />
             </button>
@@ -272,7 +272,7 @@ export default function SettingsSheet({
               type="button"
               onClick={close}
               aria-label="Close"
-              className="absolute right-8 top-10 z-10 flex size-9 items-center justify-center rounded-lg text-[#475467] hover:bg-[#F2F4F7]"
+              className="absolute right-3 top-3 z-10 sm:right-8 sm:top-10 flex size-9 items-center justify-center rounded-lg text-[#475467] hover:bg-[#F2F4F7]"
             >
               <FontAwesomeIcon icon={faXmark} className="text-[18px]" />
             </button>
@@ -280,18 +280,33 @@ export default function SettingsSheet({
           </div>
         ) : (
         <>
-        <div className="mx-8 flex items-center border-b border-[#EAECF0] py-6">
+        <div className="mx-4 flex items-center border-b border-[#EAECF0] py-4 sm:mx-8 sm:py-6">
           <h1 className="flex-1 text-xl text-[#1D2939]">Settings</h1>
           <button type="button" onClick={close} aria-label="Close" className="flex size-9 items-center justify-center rounded-lg text-[#475467] hover:bg-[#F2F4F7]">
             <FontAwesomeIcon icon={faXmark} className="text-[18px]" />
           </button>
         </div>
         <div className="flex min-h-0 flex-1">
-          <nav className="w-[288px] shrink-0 space-y-6 overflow-y-auto border-r border-[#EAECF0] py-6 pl-8 pr-4">
+          <nav className="hidden w-[288px] shrink-0 md:block space-y-6 overflow-y-auto border-r border-[#EAECF0] py-6 pl-8 pr-4">
             <NavGroup title="Account" items={ACCOUNT} />
             <NavGroup title="Connections" items={CONNECTIONS} />
           </nav>
-          <div className="min-w-0 flex-1 overflow-y-auto px-10 py-6">
+          <div className="min-w-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 md:px-10 md:py-6">
+            {/* Small screens: the side menu becomes a section picker */}
+            <label className="mb-5 block md:hidden">
+              <span className="sr-only">Settings section</span>
+              <select
+                value={section}
+                onChange={(e) => setSection(e.target.value)}
+                className="h-10 w-full rounded-lg border border-[#D0D5DD] bg-white px-3 text-sm text-[#344054] focus:border-[#008DC3] focus:outline-none"
+              >
+                {[...ACCOUNT, ...CONNECTIONS].filter((n) => !n.disabled).map((n) => (
+                  <option key={n.id} value={n.id}>
+                    {n.label}
+                  </option>
+                ))}
+              </select>
+            </label>
             {section === "mcp" ? (
               <div className="max-w-[1080px]">
                 <McpConnectorPage />

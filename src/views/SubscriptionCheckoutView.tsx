@@ -353,7 +353,7 @@ export default function SubscriptionCheckoutView({
   return (
     <div className="h-full w-full overflow-y-auto bg-[#F9FAFB]">
       {/* Header — Figma: back + Checkout on page bg, no separate bar */}
-      <div className="w-full px-8 pt-8 pb-2">
+      <div className="w-full px-4 pt-6 pb-2 sm:px-8 sm:pt-8">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -369,7 +369,7 @@ export default function SubscriptionCheckoutView({
         </div>
       </div>
 
-      <div className="w-full px-6 pb-10 pt-4">
+      <div className="w-full px-4 pb-10 pt-4 sm:px-6">
         <div className="mx-auto flex w-full max-w-[1400px] flex-col items-start gap-6 lg:flex-row">
           {/* Left column */}
           <div className="flex min-w-0 flex-1 flex-col gap-6">

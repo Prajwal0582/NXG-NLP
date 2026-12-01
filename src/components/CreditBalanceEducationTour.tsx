@@ -71,9 +71,11 @@ export default function CreditBalanceEducationTour({ onComplete }: CreditBalance
 
   const vw = typeof window === "undefined" ? 1280 : window.innerWidth;
   const vh = typeof window === "undefined" ? 800 : window.innerHeight;
+  // Small screens: the card never exceeds the screen (16px gutters); centred when its target is hidden in the menu.
+  const cardW = Math.min(CARD_WIDTH, vw - 32);
   const cardHeightEstimate = 180;
 
-  let cardLeft = hole ? hole.left - CARD_WIDTH - CARD_GAP : vw - CARD_WIDTH - 100;
+  let cardLeft = hole ? hole.left - cardW - CARD_GAP : vw - cardW - 100;
   let cardTop = hole ? hole.top : 80;
 
   if (cardLeft < 16) cardLeft = 16;
@@ -81,6 +83,7 @@ export default function CreditBalanceEducationTour({ onComplete }: CreditBalance
     cardTop = Math.max(16, vh - cardHeightEstimate - 16);
   }
 
+  cardLeft = Math.max(16, Math.min(cardLeft, vw - cardW - 16));
   const arrowTop = hole
     ? Math.min(Math.max(hole.top + hole.height / 2 - cardTop - 8, 28), 120)
     : 40;
@@ -122,13 +125,13 @@ export default function CreditBalanceEducationTour({ onComplete }: CreditBalance
 
       <div
         className="pointer-events-auto absolute"
-        style={{ top: cardTop, left: cardLeft, width: CARD_WIDTH }}
+        style={{ top: cardTop, left: cardLeft, width: cardW }}
         role="dialog"
         aria-labelledby="credit-edu-tour-title"
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className="absolute -right-2 size-4 rotate-45 bg-g-white"
+          className={`absolute -right-2 size-4 rotate-45 bg-g-white ${hole ? "" : "hidden"}`}
           style={{ top: arrowTop }}
           aria-hidden
         />

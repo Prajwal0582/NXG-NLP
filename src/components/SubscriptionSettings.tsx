@@ -53,7 +53,7 @@ export default function SubscriptionSettings({ onUpgrade }: { onUpgrade: () => v
 
       <section className="flex flex-col gap-4">
         <h3 className="text-base font-semibold leading-6 text-[#1D2939]">Your plan</h3>
-        <div className="flex items-center gap-6 rounded-lg border border-[#EAECF0] bg-white p-4" style={{ boxShadow: CARD_SHADOW }}>
+        <div className="flex flex-wrap items-center gap-4 rounded-lg border border-[#EAECF0] bg-white p-4 sm:flex-nowrap sm:gap-6" style={{ boxShadow: CARD_SHADOW }}>
           <FreeAccountIllustration />
           <p className="flex-1 text-base font-semibold leading-6 text-[#1D2939]">Free account</p>
           <button
@@ -74,7 +74,7 @@ export default function SubscriptionSettings({ onUpgrade }: { onUpgrade: () => v
             Add-on
           </span>
         </div>
-        <div className="flex items-center gap-4 rounded-lg border border-[#EAECF0] px-4 py-3">
+        <div className="flex flex-col items-start gap-3 rounded-lg border border-[#EAECF0] px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
           <div className="flex flex-1 flex-col gap-1">
             <p className="text-sm font-medium leading-5 text-[#1D2939]">Buyer Intent</p>
             <p className="text-xs leading-[18px] text-[#667085]">
@@ -84,7 +84,7 @@ export default function SubscriptionSettings({ onUpgrade }: { onUpgrade: () => v
           </div>
           <SecondaryButton onClick={onUpgrade}>Upgrade account</SecondaryButton>
         </div>
-        <div className="flex items-start gap-4 rounded-lg border border-[#EAECF0] bg-white p-4">
+        <div className="flex flex-col items-start gap-3 rounded-lg border border-[#EAECF0] bg-white p-4 sm:flex-row sm:gap-4">
           <div className="flex flex-1 flex-col gap-1">
             <p className="text-sm font-medium leading-5 text-[#1D2939]">Purchase Signals</p>
             <p className="text-xs leading-[18px] text-[#667085]">
@@ -103,7 +103,7 @@ export default function SubscriptionSettings({ onUpgrade }: { onUpgrade: () => v
                 Contact sales rep. @ <span className="text-[#008DC3]">866.872.6917</span> to get these services added to your plan
               </p>
             </div>
-            <ul className="grid grid-cols-3 gap-x-4 pr-4">
+            <ul className="grid grid-cols-1 gap-x-4 sm:grid-cols-2 sm:pr-4 lg:grid-cols-3">
               {CUSTOM_ITEMS.map((item) => (
                 <li key={item} className="flex h-[34px] items-center gap-2 text-sm leading-5 text-[#475467]">
                   <FontAwesomeIcon icon={faCheck} className="text-[14px] text-[#98A2B3]" aria-hidden />
@@ -112,7 +112,7 @@ export default function SubscriptionSettings({ onUpgrade }: { onUpgrade: () => v
               ))}
             </ul>
           </div>
-          <img src={customizePlan} alt="" aria-hidden width={125} height={115} className="h-[115px] w-[125px] shrink-0 object-cover" />
+          <img src={customizePlan} alt="" aria-hidden width={125} height={115} className="hidden h-[115px] w-[125px] shrink-0 object-cover sm:block" />
         </div>
 
         <p className="text-xs leading-[18px] text-[#475467]">
