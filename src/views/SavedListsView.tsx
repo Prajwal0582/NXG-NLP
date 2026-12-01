@@ -5,6 +5,8 @@ import { resolveScenario } from "../data/searchScenarios";
 import type { SavedList } from "../data/savedLists";
 import { compactCount } from "../data/savedLists";
 import PageBanner from "../components/PageBanner";
+import AiIcon from "../components/AiIcon";
+import sparkle12 from "../assets/icon-sparkle-12.svg";
 import { McpSavedListsBanner } from "../components/mcp/McpSurfaces";
 
 interface SavedListsViewProps {
@@ -197,6 +199,7 @@ function Chip({ label, variant }: CardChip) {
 const KEBAB_MENU_ITEMS = [
   "Manage Leads",
   "Create Email campaign",
+  "Suppress List",
   "Group by",
   "View report",
   "Rename list",
@@ -233,7 +236,7 @@ function AudienceCard({ card, onClick }: { card: SavedList; onClick?: () => void
       <div className="flex flex-col gap-0.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            {card.source === "smart" ? <SmartRecIcon /> : <DatabaseIcon />}
+            {card.source === "smart" ? <AiIcon size={14} /> : <DatabaseIcon />}
             <span className="text-xs font-medium text-[#667085]">{card.sourceLabel}</span>
           </div>
           <div className="relative">
@@ -594,6 +597,13 @@ function SavedListDetail({
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
               <h2 className="text-[20px] font-medium leading-[30px] tracking-[0.2px] text-[#1d2939]">{card.name}</h2>
+              {card.source === "smart" && (
+                /* Badge / Smart Search (Figma 1417:14863) — next to the list title */
+                <span className="flex items-center gap-1 rounded-2xl bg-g-blue-100 px-2 py-0.5">
+                  <img src={sparkle12} alt="" width={12} height={12} className="size-3" />
+                  <span className="text-[12px] font-semibold leading-[18px] text-g-blue-600">Smart Search</span>
+                </span>
+              )}
               {card.purchased && (
                 <span className="rounded-full bg-[#F2F9F7] px-2 py-0.5 text-xs font-medium text-[#0D7867]">Purchased</span>
               )}

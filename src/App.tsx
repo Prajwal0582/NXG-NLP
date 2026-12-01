@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import type { View, UserScenario, ActiveTab, BillingPeriod, SelectedPlanId, ListPurchaseContext } from "./types";
-import { buildListPurchaseContext } from "./data/searchScenarios";
+import { buildListPurchaseContext, resolveScenario } from "./data/searchScenarios";
 
 import Sidebar from "./components/Sidebar";
 import TopHeader from "./components/TopHeader";
@@ -78,6 +78,11 @@ function writeOption(key: string, value: string) {
   } catch {
     /* storage blocked */
   }
+}
+
+/** Default list name for "Save list" on a Smart Search result: the conversation's auto name. */
+function searchScenarioName(prompt: string) {
+  return prompt ? resolveScenario(prompt).conversationName : "";
 }
 
 function isFreemiumScenario(s: UserScenario) {
@@ -458,6 +463,21 @@ export default function App() {
     setSaveListModalOpen(false);
     setListSaved(true);
     setJustSavedListName(name);
+    // The list joins Saved lists (it shows as "Saving list" first, then as a normal card).
+    const sc = resolveScenario(submittedPrompt);
+    setSavedLists((lists) => [
+      {
+        id: `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`,
+        name,
+        date: savedListDate(),
+        source: "smart",
+        sourceLabel: "US Businesses: Smart Search",
+        records: sc.totalMatches,
+        prompt: submittedPrompt,
+      },
+      ...lists.filter((l) => l.name !== name),
+    ]);
+    setOpenListId(null);
     // Navigate to the search dataset's Saved lists. Do not reassign the list itself.
     setActiveTab(searchDataset);
     setView("saved-lists");
@@ -806,6 +826,8 @@ export default function App() {
           searchDataset={searchDataset}
           navDataset={activeTab}
           isFirstSave={!hasCompletedSavedListEducation()}
+          defaultName={searchScenarioName(submittedPrompt)}
+          option={saveDialogOption}
           onConfirm={confirmSaveList}
           onCancel={() => setSaveListModalOpen(false)}
         />
@@ -822,6 +844,7 @@ export default function App() {
       {milestoneModalOpen && (
         <CreditMilestoneModal
           freePromptsTotal={freeTotal}
+          credits={creditsRemaining}
           onContinue={() => { setMilestoneModalOpen(false); setCreditEducationOpen(true); }}
           onViewBalance={() => { setMilestoneModalOpen(false); setCreditEducationOpen(true); }}
         />

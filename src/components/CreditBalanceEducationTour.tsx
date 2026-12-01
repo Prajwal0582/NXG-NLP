@@ -135,17 +135,25 @@ export default function CreditBalanceEducationTour({ onComplete }: CreditBalance
         <div className="relative rounded-lg bg-g-white p-6 shadow-[0px_1px_2px_rgba(16,24,40,0.06),0px_1px_3px_rgba(16,24,40,0.1)]">
           <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-2">
-              <h3
-                id="credit-edu-tour-title"
-                className="text-[20px] font-semibold leading-[30px] text-g-gray-700"
-              >
-                Your AI credit balance
-              </h3>
+              <div className="flex items-start justify-between gap-4">
+                <h3
+                  id="credit-edu-tour-title"
+                  className="text-[20px] font-semibold leading-[30px] text-g-gray-700"
+                >
+                  Your credit balance
+                </h3>
+                <button type="button" onClick={onComplete} aria-label="Close" className="mt-1 text-g-gray-400 hover:text-g-gray-600">
+                  <svg viewBox="0 0 14 14" fill="none" className="size-3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+                    <path d="M3 3l8 8M11 3l-8 8" />
+                  </svg>
+                </button>
+              </div>
               <p className="text-[16px] font-normal leading-6 text-g-gray-600">
                 This is where you can check your remaining credits anytime. Each Smart Search prompt uses 2 credits.
               </p>
             </div>
-            <div className="flex justify-end">
+            <div className="flex items-center justify-between">
+              <span className="text-[14px] font-normal leading-5 text-g-gray-500">1 of 2</span>
               <button
                 type="button"
                 onClick={onComplete}

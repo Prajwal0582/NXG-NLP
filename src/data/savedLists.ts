@@ -16,25 +16,20 @@ export interface SavedList {
 
 export const INITIAL_SAVED_LISTS: SavedList[] = [
   {
-    id: "bakeries-test",
-    name: "Bakeries Test",
+    id: "healthcare-ca",
+    name: "Healthcare business California",
     date: "created on Jan 05, 2024 10:00AM by Frank S",
     source: "smart",
-    sourceLabel: "US Businesses: Smart recommendation",
+    sourceLabel: "US Businesses: Smart Search",
     records: 10_240,
-    prompt: "Bakeries in Texas with more than 10 employees",
-    filters: [
-      { key: "Industry", value: "Bakeries" },
-      { key: "Location", value: "Texas" },
-      { key: "Employees", value: "More than 10" },
-    ],
+    prompt: "Show healthcare businesses in California with verified contacts",
   },
   {
     id: "bakeries-test-2",
     name: "Bakeries Test 2",
     date: "created on Jan 05, 2024 10:00AM by Frank S",
     source: "smart",
-    sourceLabel: "US Businesses: Smart recommendation",
+    sourceLabel: "US Businesses: Smart Search",
     records: 9_870,
     prompt: "Independent bakeries in Dallas with verified contacts",
     filters: [
