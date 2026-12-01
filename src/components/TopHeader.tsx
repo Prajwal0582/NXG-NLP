@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import type { UserScenario } from "../types";
 import NotificationBell from "./mcp/NotificationBell";
 import { useMcpAwareness } from "../data/mcpAwareness";
+import AiIcon from "./AiIcon";
 
 interface TopHeaderProps {
   scenario: UserScenario;
@@ -23,6 +24,18 @@ function LightningIcon({ className = "size-3", fill = "#008dc3" }: { className?:
   return (
     <svg viewBox="0 0 12 14" fill="none" className={`shrink-0 ${className}`}>
       <path d="M7 1L1 8h5l-1 5 6-7H6L7 1Z" fill={fill} />
+    </svg>
+  );
+}
+
+/** Font Awesome wallet (Solid, 12px) — account menu credit balance. */
+function WalletIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="size-3.5 shrink-0" aria-hidden>
+      <path
+        d="M3 2.5h9a.75.75 0 010 1.5H3a.5.5 0 000 1h10a1.5 1.5 0 011.5 1.5v6A1.5 1.5 0 0113 14H3a2 2 0 01-2-2V4.5a2 2 0 012-2zm8.75 7.75a.9.9 0 100-1.8.9.9 0 000 1.8z"
+        fill="#475467"
+      />
     </svg>
   );
 }
@@ -98,7 +111,7 @@ export default function TopHeader({
   }, [showPromptAllowance]);
 
   return (
-    <header className="bg-g-white h-14 flex items-center px-6 shrink-0 border-b border-g-gray-200 relative z-30">
+    <header className="bg-g-white h-16 flex items-center px-6 shrink-0 border-b border-g-gray-200 relative z-30">
       <div className="flex-1" />
 
       {/* Free-prompt allowance only. Hidden after prompts are used (incl. credit users). */}
@@ -122,59 +135,37 @@ export default function TopHeader({
         </button>
 
         {pillOpen && (
-          <div className="absolute right-0 top-full mt-2 w-[358px] bg-g-white rounded-xl border border-g-gray-200 shadow-[0px_4px_8px_-2px_rgba(16,24,40,0.1),0px_2px_4px_-2px_rgba(16,24,40,0.06)] z-50 p-4 animate-fade-in">
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <p className="text-[14px] font-semibold leading-5 text-g-gray-800">
-                AI Prompt Allowance
-              </p>
-              <span className="shrink-0 rounded-full bg-g-blue-50 px-2 py-0.5 text-[12px] font-medium leading-[18px] text-g-blue-700">
+          <div className="absolute right-0 top-full mt-2 flex w-[358px] flex-col rounded-xl border border-g-gray-200 bg-g-white p-4 shadow-[0px_2px_2px_rgba(16,24,40,0.06),0px_4px_4px_rgba(16,24,40,0.1)] z-50 animate-fade-in">
+            {/* Figma "Popover / Smart Search prompts" (1417:14644) */}
+            <div className="flex items-center justify-between pb-2">
+              <p className="text-[14px] font-semibold leading-5 text-g-gray-800">Smart Search prompts</p>
+              <span className="shrink-0 rounded-2xl bg-g-blue-50 px-2 py-0.5 text-[12px] font-medium leading-[18px] text-g-blue-700">
                 {isFreemium ? "Free account" : "Subscriber"}
               </span>
             </div>
-
-            {isFreemium ? (
-              <>
-                <p className="text-[16px] font-semibold leading-6 text-g-gray-800">
-                  {promptsRemaining} of {freePromptsTotal} free prompts remaining
+            <p className="text-[16px] font-semibold leading-6 text-g-gray-800">
+              {promptsRemaining} of {freePromptsTotal} free prompts remaining
+            </p>
+            <p className="mt-0.5 text-[12px] font-normal leading-[18px] text-g-gray-600">Each prompt builds or refines your list.</p>
+            <div className="mt-2 flex items-center gap-2 rounded-lg bg-g-blue-50 px-3 py-2">
+              <AiIcon />
+              <p className="flex-1 text-[12px] font-normal leading-[18px] text-g-gray-800">
+                {isFreemium ? "Upgrade for unlimited prompts and full access." : "After these, each prompt costs 2 credits."}
+              </p>
+            </div>
+            {isFreemium &&
+              (scenario === "freemium-activating" ? (
+                <p className="mt-2 rounded-lg bg-g-gray-100 px-3 py-2 text-center text-[12px] leading-[18px] text-g-gray-600">
+                  Your subscription is being activated. You&apos;ll have full access shortly.
                 </p>
-                <p className="mt-0.5 text-[12px] font-normal leading-[18px] text-g-gray-600">
-                  Use your free prompts to explore and find leads with AI.
-                </p>
-                <div className="mt-2 flex items-center gap-2 rounded-lg bg-g-blue-50 px-3 py-2">
-                  <SparklePair />
-                  <p className="text-[12px] font-normal leading-[18px] text-g-gray-800">
-                    Upgrade for unlimited AI prompts and full access.
-                  </p>
-                </div>
-                {scenario === "freemium-activating" ? (
-                  <p className="mt-2 rounded-lg bg-g-gray-100 px-3 py-2 text-center text-[12px] leading-[18px] text-g-gray-600">
-                    Your subscription is being activated. You&apos;ll have full access shortly.
-                  </p>
-                ) : (
-                  <button
-                    onClick={() => { setPillOpen(false); onPlans(); }}
-                    className="mt-2 w-full rounded-md bg-g-blue-600 py-1.5 text-[14px] font-medium leading-5 text-g-white hover:bg-g-blue-700 transition-colors"
-                  >
-                    Upgrade account
-                  </button>
-                )}
-              </>
-            ) : (
-              <>
-                <p className="text-[16px] font-semibold leading-6 text-g-gray-800">
-                  {promptsRemaining} of {freePromptsTotal} free prompts remaining
-                </p>
-                <p className="mt-0.5 text-[12px] font-normal leading-[18px] text-g-gray-600">
-                  Use your free prompts to explore and find leads with AI.
-                </p>
-                <div className="mt-2 flex items-center gap-2 rounded-lg bg-g-blue-50 px-3 py-2">
-                  <SparklePair />
-                  <p className="text-[12px] font-normal leading-[18px] text-g-gray-800">
-                    After this allowance, each AI search costs 2 credits.
-                  </p>
-                </div>
-              </>
-            )}
+              ) : (
+                <button
+                  onClick={() => { setPillOpen(false); onPlans(); }}
+                  className="mt-2 w-full rounded-md bg-g-blue-600 py-1.5 text-[14px] font-medium leading-5 text-g-white hover:bg-g-blue-700 transition-colors"
+                >
+                  Upgrade account
+                </button>
+              ))}
           </div>
         )}
       </div>
@@ -193,8 +184,9 @@ export default function TopHeader({
           <div className="bg-[#d0d5dd] flex items-center justify-center size-8 rounded-full text-xs font-semibold text-[#1d2939] hover:bg-[#b8bec8] transition-colors">
             SM
           </div>
-          <svg viewBox="0 0 10 6" fill="none" className="size-2.5 text-[#475467]">
-            <path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          {/* Material arrow_drop_down */}
+          <svg viewBox="0 0 24 24" className="size-6 text-[#1d2939]" aria-hidden>
+            <path d="M7 10l5 5 5-5z" fill="currentColor" />
           </svg>
         </button>
 
@@ -217,10 +209,10 @@ export default function TopHeader({
               {isCredit || (!isFreemium && promptsRemaining <= 0 && creditsRemaining > 0) ? (
                 <>
                   <div className="flex items-center gap-1">
-                    <LightningIcon className="size-3.5" fill="#475467" />
+                    <WalletIcon />
                     <span className="text-[14px] font-medium leading-[20px] text-[#1d2939]">{creditsRemaining} credits available</span>
                   </div>
-                  <p className="text-[12px] font-normal leading-[18px] text-[#667085]">AI prompts cost 2 credits each</p>
+                  <p className="text-[12px] font-normal leading-[18px] text-[#667085]">Each Smart Search prompt costs 2 credits</p>
                 </>
               ) : (
                 <div className="flex items-center gap-1">

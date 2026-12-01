@@ -55,23 +55,14 @@ const HISTORY_GROUPS: HistoryGroup[] = [
   },
 ];
 
-/** Genie Inline Alert Color=Blue uses Font Awesome “sparkles” at 14px / Blue 700. */
-function AlertSparklesIcon() {
-  return (
-    <svg viewBox="0 0 14 14" fill="currentColor" className="size-3.5 shrink-0 text-g-blue-700 mt-0.5">
-      <path d="M5.25 1.2c0 0 .9 2.6 2.1 3.45C8.55 5.5 9 5.7 9 5.7s-.45.2-1.65 1.05C6.15 8.6 5.25 11.2 5.25 11.2s-.9-2.6-2.1-3.45C1.95 6.9 1.5 6.7 1.5 6.7s.45-.2 1.65-1.05C4.35 4.8 5.25 1.2 5.25 1.2Z" />
-      <path d="M10.5 7.2c0 0 .5 1.45 1.15 1.95.65.5.95.65.95.65s-.3.15-.95.65c-.65.5-1.15 1.95-1.15 1.95s-.5-1.45-1.15-1.95c-.65-.5-.95-.65-.95-.65s.3-.15.95-.65c.65-.5 1.15-1.95 1.15-1.95Z" />
-    </svg>
-  );
-}
-
 interface HistoryDrawerProps {
   isFreemium: boolean;
   onClose: () => void;
   onSelectHistory?: (prompt: string) => void;
+  onUpgrade?: () => void;
 }
 
-export default function HistoryDrawer({ isFreemium, onClose, onSelectHistory }: HistoryDrawerProps) {
+export default function HistoryDrawer({ isFreemium, onClose, onSelectHistory, onUpgrade }: HistoryDrawerProps) {
   return (
     <div className="fixed inset-0 z-50 flex">
       <div
@@ -130,21 +121,24 @@ export default function HistoryDrawer({ isFreemium, onClose, onSelectHistory }: 
           ))}
         </div>
 
-        {/* Genie Inline Alert — Color=Blue, Close Icon=No */}
-        <div className="shrink-0 px-6 pb-6">
-          <div className="flex items-start gap-2 rounded-lg border border-g-blue-200 bg-g-blue-50 px-4 py-4">
-            <AlertSparklesIcon />
-            <p className="text-[12px] font-medium leading-[18px] text-g-blue-700">
-              {isFreemium
-                ? "Freemium chat history is available for 7 days."
-                : "Your chat history is available for 12 months."}
-              {isFreemium && (
+        {/* Retention note (Figma 3.1 / 04, 4.1 / 04) */}
+        <div className="shrink-0 px-3 pb-3">
+          <div className="flex items-center gap-2 rounded-lg border border-g-gray-200 bg-white px-3.5 py-3">
+            <svg viewBox="0 0 16 16" fill="none" className="size-3.5 shrink-0 text-g-gray-600" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden>
+              <circle cx="8" cy="8" r="6.25" />
+              <path d="M8 7.25v3.75" />
+              <circle cx="8" cy="5" r="0.5" fill="currentColor" stroke="none" />
+            </svg>
+            <p className="text-[12px] font-normal leading-[18px] text-g-gray-800">
+              {isFreemium ? (
                 <>
-                  {" "}
-                  <button className="underline font-medium text-g-blue-600 hover:text-g-blue-700">
-                    Upgrade for 12 months of history.
+                  Free accounts keep 7 days of search history.{" "}
+                  <button type="button" onClick={onUpgrade} className="underline hover:text-g-blue-700">
+                    Upgrade to get 12 months.
                   </button>
                 </>
+              ) : (
+                "Your search history is kept for 12 months."
               )}
             </p>
           </div>

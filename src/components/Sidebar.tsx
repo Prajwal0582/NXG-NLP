@@ -166,21 +166,36 @@ function SearchActiveIndicator() {
   );
 }
 
+/** Font Awesome info-circle (Regular) — Email campaigns / Direct mail. */
+function InfoBadge() {
+  return (
+    <span className="ml-auto flex size-5 shrink-0 items-center justify-center text-white" aria-hidden>
+      <svg viewBox="0 0 20 20" fill="none" className="size-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+        <circle cx="10" cy="10" r="7.25" />
+        <path d="M10 9v4.5" />
+        <circle cx="10" cy="6.4" r="0.55" fill="currentColor" stroke="none" />
+      </svg>
+    </span>
+  );
+}
+
 interface NavItem {
   id: string;
   label: string;
   icon: () => ReactElement;
   view: View | null;
-  badge?: "gem";
+  badge?: "gem" | "info";
+  /** Badge shown to free accounts only (Tasks gem). */
+  freeOnly?: boolean;
 }
 
-/** Search kept first (current product behavior); remaining order matches Figma. */
+/** Order and badges per NXG v1.5 Final Delivery. */
 const navItems: NavItem[] = [
   { id: "search", label: "Search", icon: SearchIcon, view: "landing" },
   { id: "saved-lists", label: "Saved lists", icon: SavedListsIcon, view: "saved-lists" },
-  { id: "tasks", label: "Tasks", icon: TasksIcon, view: null },
-  { id: "email", label: "Email campaigns", icon: EmailCampaignIcon, view: null, badge: "gem" },
-  { id: "direct-mail", label: "Direct mail", icon: DirectMailIcon, view: null, badge: "gem" },
+  { id: "email", label: "Email campaigns", icon: EmailCampaignIcon, view: null, badge: "info" },
+  { id: "direct-mail", label: "Direct mail", icon: DirectMailIcon, view: null, badge: "info" },
+  { id: "tasks", label: "Tasks", icon: TasksIcon, view: null, badge: "gem", freeOnly: true },
   { id: "settings", label: "Settings", icon: GearIcon, view: null },
   { id: "support", label: "Support", icon: SupportIcon, view: null },
 ];
@@ -284,7 +299,9 @@ export default function Sidebar({
                 <span className="flex size-3 shrink-0 items-center justify-center">
                   {hasActiveSmartSearchConversation ? <SearchActiveIndicator /> : null}
                 </span>
-              ) : item.badge === "gem" ? (
+              ) : item.badge === "info" ? (
+                <InfoBadge />
+              ) : item.badge === "gem" && !(item.freeOnly && isSubscriber) ? (
                 <GemBadge />
               ) : item.id === "settings" && settingsNew ? (
                 <span className="rounded-full bg-[#ECFDF3] px-1.5 py-px text-[11px] font-medium text-[#067647]">New</span>
@@ -296,7 +313,7 @@ export default function Sidebar({
       </nav>
 
       {/* Bottom section */}
-      <div className="mt-auto flex w-full flex-col gap-3">
+      <div className="mt-auto flex w-full flex-col gap-2">
         {adminMode ? null : <>
         {!isSubscriber && subscriptionActivating && (
           <div className="px-4">
@@ -314,7 +331,7 @@ export default function Sidebar({
             <div className="flex w-full flex-col rounded-lg border border-[#98A2B3] bg-[#475467] p-4">
               <div className="flex flex-col gap-2">
                 <div className="flex flex-col gap-1">
-                  <p className="text-sm font-semibold leading-5 text-white">Get started today!</p>
+                  <p className="text-sm font-normal leading-5 text-white">Get started today!</p>
                   <p className="text-xs font-normal leading-[18px] text-white">
                     Whether you&apos;re all in or just need a list, we&apos;ve got flexible options to help
                     you start faster.
@@ -323,7 +340,7 @@ export default function Sidebar({
                 <button
                   type="button"
                   onClick={onPlans}
-                  className="w-full rounded-md border border-[#008DC3] bg-[#008DC3] px-3 py-1.5 text-sm font-medium leading-5 text-white transition-colors hover:bg-[#00729F]"
+                  className="w-full rounded-md border border-[#008DC3] bg-[#008DC3] px-3 py-1.5 text-sm font-normal leading-5 text-white transition-colors hover:bg-[#00729F]"
                 >
                   See options
                 </button>
@@ -332,20 +349,11 @@ export default function Sidebar({
           </div>
         )}
 
-        <div className="w-full px-2 text-center text-sm leading-5 text-white">
-          <p className="font-normal">
-            Contact your dedicated advisor:
-            <br />
-            <br />
+        {!isSubscriber && (
+          <p className="w-full px-4 text-center text-sm font-normal leading-5 text-white">
+            Contact us at 877.708.3844 or genie@data-axle.com
           </p>
-          <p className="font-semibold">
-            Jeannie House
-            <br />
-            866.872.6917
-            <br />
-            hiral.saini@data-axle.com
-          </p>
-        </div>
+        )}
         </>}
 
         <div className="flex items-start justify-center p-2">

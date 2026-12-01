@@ -747,6 +747,7 @@ export default function App() {
         <HistoryDrawer
           isFreemium={isFree}
           onClose={() => setHistoryOpen(false)}
+          onUpgrade={() => { setHistoryOpen(false); openPricing(); }}
           onSelectHistory={(prompt) => {
             setHistoryOpen(false);
             setSkipAnimation(true);

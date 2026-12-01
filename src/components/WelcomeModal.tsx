@@ -1,104 +1,67 @@
 interface WelcomeModalProps {
-  isSubscriber: boolean;
+  /** Kept for callers; Figma uses the same copy for free and subscriber accounts (3.1 / 01, 4.1 / 01). */
+  isSubscriber?: boolean;
   onGetStarted: () => void;
 }
 
-function SparkleIcon() {
+/** Font Awesome "bolt" (Regular) in Blue/600. */
+function BoltIcon({ size = 16 }: { size?: 16 | 20 }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className="size-6">
-      <path
-        d="M12 2C12 2 13.8 7.8 17.25 9.75C20.7 11.7 22 12 22 12C22 12 20.7 12.3 17.25 14.25C13.8 16.2 12 22 12 22C12 22 10.2 16.2 6.75 14.25C3.3 12.3 2 12 2 12C2 12 3.3 11.7 6.75 9.75C10.2 7.8 12 2 12 2Z"
-        fill="url(#welcome-sparkle)"
-      />
-      <defs>
-        <linearGradient id="welcome-sparkle" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#8b5cf6" />
-          <stop offset="0.5" stopColor="#3b82f6" />
-          <stop offset="1" stopColor="#06b6d4" />
-        </linearGradient>
-      </defs>
+    <svg viewBox="0 0 16 16" fill="none" width={size} height={size} aria-hidden>
+      <path d="M9.2 1.5 3.5 9h4.1l-.8 5.5L12.5 7H8.4l.8-5.5Z" stroke="#008DC3" strokeWidth="1.25" strokeLinejoin="round" />
     </svg>
   );
 }
 
-function FeatureItem({ icon, title, desc }: { icon: React.ReactNode; title: string; desc: string }) {
+function Feature({ title, desc, isNew = false }: { title: string; desc: string; isNew?: boolean }) {
   return (
-    <div className="flex items-start gap-3">
-      <div className="size-9 rounded-lg bg-[#f0f9ff] flex items-center justify-center shrink-0 mt-0.5">
-        {icon}
-      </div>
-      <div>
-        <p className="text-[14px] font-medium leading-[20px] text-[#1d2939]">{title}</p>
-        <p className="text-[13px] font-normal leading-[19px] text-[#667085] mt-0.5">{desc}</p>
+    <div className="flex items-center gap-3">
+      <span className="flex h-10 shrink-0 items-center justify-center rounded-lg bg-g-blue-100 px-3 py-2">
+        <BoltIcon />
+      </span>
+      <div className="flex w-[392px] flex-col gap-0.5 pt-0.5">
+        <div className="flex items-center gap-2">
+          <p className="text-[14px] font-medium leading-5 text-g-gray-800">{title}</p>
+          {isNew && (
+            <span className="rounded-2xl bg-g-blue-100 px-2 py-0.5 text-[12px] font-semibold leading-[18px] text-g-blue-700">New</span>
+          )}
+        </div>
+        <p className="text-[12px] font-normal leading-[18px] text-g-gray-500">{desc}</p>
       </div>
     </div>
   );
 }
 
-export default function WelcomeModal({ isSubscriber, onGetStarted }: WelcomeModalProps) {
+/** Onboarding Option 2 · Welcome pop-up (Figma 02 Onboarding, 1417:14533). */
+export default function WelcomeModal({ onGetStarted }: WelcomeModalProps) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="bg-white rounded-xl shadow-2xl w-[520px] animate-fade-in overflow-hidden">
-        {/* Gradient header band */}
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(29,41,57,0.6)]">
+      <div className="w-[520px] overflow-hidden rounded-xl bg-white shadow-[0px_8px_8px_-4px_rgba(15,23,41,0.03),0px_20px_24px_-4px_rgba(15,23,41,0.08)] animate-fade-in">
         <div className="h-2 bg-gradient-to-r from-[#8b5cf6] via-[#3b82f6] to-[#06b6d4]" />
-
-        <div className="px-10 pt-8 pb-10">
-          {/* Icon + Title */}
-          <div className="flex flex-col items-center text-center mb-6">
-            <div className="size-14 rounded-full bg-gradient-to-br from-[#eff6ff] to-[#f0fdf4] flex items-center justify-center mb-4">
-              <SparkleIcon />
+        <div className="flex flex-col items-center gap-8 px-10 py-8">
+          <div className="flex w-full flex-col items-center gap-6">
+            <span className="flex h-11 items-center justify-center rounded-[22px] bg-g-blue-100 px-3 py-2">
+              <BoltIcon size={20} />
+            </span>
+            <div className="flex flex-col items-center gap-2 text-center">
+              <h2 className="text-[20px] font-semibold leading-[30px] text-g-gray-800">Welcome to Salesgenie</h2>
+              <p className="text-[14px] font-normal leading-5 text-g-gray-600">
+                Find leads faster with the new Smart Search. Whether you sell to businesses or consumers, just describe who you
+                want to reach, and we’ll build your list.
+              </p>
             </div>
-            <h2 className="text-[22px] font-semibold leading-[30px] text-[#1d2939] mb-2">
-              Welcome to Salesgenie
-            </h2>
-            <p className="text-[14px] font-normal leading-[22px] text-[#475467] max-w-[380px]">
-              Find your ideal leads faster with AI-powered Smart Search.
-              Just describe who you're looking for in plain language.
-            </p>
+            <div className="flex w-full flex-col gap-4">
+              <Feature title="Just ask" desc="Describe who you want to reach. Skip the filters." isNew />
+              <Feature title="Instant insights" desc="See how many leads match, what they look like, and where to go next." />
+              <Feature title="20 free prompts" desc="Plenty to build, test, and refine your first lists." />
+            </div>
           </div>
-
-          {/* Feature list */}
-          <div className="space-y-4 mb-8">
-            <FeatureItem
-              icon={
-                <svg viewBox="0 0 20 20" fill="none" className="size-5" stroke="#008dc3" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="8" cy="8" r="5.5" />
-                  <path d="m18 18-4.5-4.5" />
-                </svg>
-              }
-              title="Natural-language search"
-              desc="Describe leads in your own words — no filters to learn."
-            />
-            <FeatureItem
-              icon={
-                <svg viewBox="0 0 20 20" fill="none" className="size-5" stroke="#008dc3" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M3 3v14h14" />
-                  <path d="M7 13l3-4 3 2 4-5" />
-                </svg>
-              }
-              title="Instant insights"
-              desc="Get lead counts, data breakdowns, and recommendations in seconds."
-            />
-            <FeatureItem
-              icon={
-                <svg viewBox="0 0 20 20" fill="none" className="size-5" stroke="#008dc3" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M7 1L1 8h5l-1 5 6-7H6L7 1Z" transform="translate(3,3) scale(0.8)" />
-                </svg>
-              }
-              title="20 free prompts"
-              desc={isSubscriber
-                ? "Start with 20 free prompts, then continue at 2 credits per prompt."
-                : "Explore lead generation with 20 free prompts to get started."
-              }
-            />
-          </div>
-
-          {/* CTA */}
           <button
+            type="button"
             onClick={onGetStarted}
-            className="w-full py-3 text-[16px] font-medium leading-[24px] text-white bg-[#008dc3] border border-[#008dc3] hover:bg-[#007aab] rounded-lg transition-colors"
+            className="w-[352px] rounded-lg border border-g-blue-600 bg-g-blue-600 px-5 py-3.5 text-[18px] font-medium leading-7 text-white transition-colors hover:bg-g-blue-700"
           >
-            Get started
+            Build your first list
           </button>
         </div>
       </div>

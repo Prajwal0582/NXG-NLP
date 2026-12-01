@@ -2,6 +2,8 @@ import { useState, useRef } from "react";
 import type { UserScenario } from "../types";
 import { SUGGESTED_PROMPTS } from "../data/searchScenarios";
 import { McpSavedListsBanner } from "../components/mcp/McpSurfaces";
+import SmartSearchInput from "../components/SmartSearchInput";
+import AiIcon from "../components/AiIcon";
 
 interface LandingViewProps {
   scenario: UserScenario;
@@ -14,31 +16,20 @@ interface LandingViewProps {
 }
 
 
-function SendIcon({ active }: { active: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className="size-3.5" stroke={active ? "#016dee" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="22" y1="2" x2="11" y2="13" />
-      <polygon points="22 2 15 22 11 13 2 9 22 2" />
-    </svg>
-  );
-}
-
 function ManualSearchIcon() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" className="size-3.5 shrink-0" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-      <circle cx="7" cy="7" r="4.5" />
-      <path d="m13 13-2.5-2.5" />
+    <svg viewBox="0 0 16 16" fill="none" className="size-4 shrink-0" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+      <circle cx="7" cy="7" r="4.75" />
+      <path d="m13.5 13.5-3.1-3.1" />
     </svg>
   );
 }
 
-function SparkleChipIcon() {
+function ClockIcon() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" className="size-3 shrink-0">
-      <path
-        d="M8 1.5C8 1.5 9.2 5.2 11.5 6.5C13.8 7.8 14.5 8 14.5 8C14.5 8 13.8 8.2 11.5 9.5C9.2 10.8 8 14.5 8 14.5C8 14.5 6.8 10.8 4.5 9.5C2.2 8.2 1.5 8 1.5 8C1.5 8 2.2 7.8 4.5 6.5C6.8 5.2 8 1.5 8 1.5Z"
-        fill="#3b82f6"
-      />
+    <svg viewBox="0 0 16 16" fill="none" className="size-4 shrink-0" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+      <circle cx="8" cy="8" r="6.25" />
+      <path d="M8 4.75V8l2.25 1.5" />
     </svg>
   );
 }
@@ -58,7 +49,7 @@ export default function LandingView({
   onHistory,
 }: LandingViewProps) {
   const [input, setInput] = useState("");
-  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   // Even when the free allowance is used up, the composer and suggestion chips
   // stay live so a click/submit still routes to the chat, where the upgrade
   // nudge is shown.
@@ -81,120 +72,84 @@ export default function LandingView({
     onSubmit(input.trim());
   }
 
-  function handleKey(e: React.KeyboardEvent) {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
-    }
-  }
-
   return (
-    <div className="flex flex-col h-full bg-white overflow-hidden">
-      {/* History button row — upper-right of content area */}
-      <div className="flex justify-end px-6 pt-5 pb-0 shrink-0">
+    <div className="flex h-full flex-col overflow-hidden bg-g-gray-50">
+      {/* History — top-right of the content area (Figma 3.1 / 02) */}
+      <div className="flex shrink-0 justify-end px-6 pt-[21px]">
         <button
+          type="button"
           onClick={onHistory}
-          className="flex items-center gap-2 px-3.5 py-1.5 text-sm font-medium text-[#344054] border border-[#d0d5dd] rounded-lg bg-white hover:bg-[#f9fafb] transition-colors"
+          className="flex items-center gap-2 rounded-md border border-g-gray-300 bg-white px-3 py-1.5 text-[14px] font-normal leading-5 text-g-gray-600 transition-colors hover:bg-g-gray-50"
         >
-          <svg viewBox="0 0 16 16" fill="none" className="size-4 text-[#475467]" stroke="currentColor" strokeWidth="1.5">
-            <circle cx="8" cy="8" r="6.5" />
-            <path d="M8 5v3.5l2 2" strokeLinecap="round" />
-          </svg>
+          <ClockIcon />
           History
         </button>
       </div>
 
-      {/* Centered landing content */}
-      {/* C · MCP connector banner on the NLP search home (prototype; Figma + NLP rollout to confirm) */}
-      <div className="px-6 pt-4 shrink-0 empty:hidden">
+      {/* C · MCP connector banner on the NLP search home (MCP awareness concepts only) */}
+      <div className="shrink-0 px-6 pt-4 empty:hidden">
         <McpSavedListsBanner placement="search-home" className="" />
       </div>
 
-      <div className="flex-1 flex flex-col items-center justify-center px-8 pb-10">
-        <div className="w-full max-w-[1061px]">
-
-          {/* Heading */}
-          <div className="text-center mb-6">
-            <h1 className="text-[24px] font-semibold mb-1 bg-gradient-to-r from-[#a855f7] via-[#3b82f6] to-[#06b6d4] bg-clip-text text-transparent">
+      <div className="flex flex-1 flex-col items-center justify-center px-6 pb-24">
+        <div className="flex w-full max-w-[1061px] flex-col items-center gap-6">
+          <div className="flex flex-col items-center gap-[11px] text-center font-semibold leading-8">
+            <p
+              className="bg-clip-text text-[24px] text-transparent"
+              style={{ backgroundImage: "linear-gradient(117deg, #EF45E3 1%, #0157C1 30%, #0157C1 70%, #21C4C2 99%)" }}
+            >
               Hey Jason,
-            </h1>
-            <h2 className="text-[32px] font-bold text-[#1d2939] tracking-tight leading-tight">
-              What are we prospecting today?
-            </h2>
+            </p>
+            <h1 className="text-[32px] text-g-gray-800">Who are you looking for today?</h1>
           </div>
 
-          {/* Search panel */}
-          <div className="bg-white border border-[#eaecf0] rounded-[16px] shadow-sm px-[40px] pt-6 pb-6">
-
-            {/* Top row: helper text + Manual search secondary button */}
-            <div className="flex items-center justify-between mb-4 gap-4">
-              <p className="text-[14px] text-[#475467] font-normal whitespace-nowrap">
-                Explore, analyze, and uncover insights through natural-language queries
-              </p>
+          {/* AI search bar (Figma 1417:14569, Default / Filled) */}
+          <div className="flex w-full flex-col gap-4 rounded-2xl border border-g-gray-200 bg-white px-8 py-6 shadow-[0px_3px_3.5px_rgba(71,84,103,0.04),0px_12px_6px_rgba(71,84,103,0.03),0px_27px_8px_rgba(71,84,103,0.02),0px_49px_9.5px_rgba(71,84,103,0.01)]">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex min-w-0 items-center gap-2">
+                <p className="text-[14px] font-normal leading-5 text-g-gray-800">
+                  Describe the businesses or consumers you want to reach, and we’ll build your list.
+                </p>
+                <span className="shrink-0 rounded-2xl bg-g-blue-100 px-2 py-0.5 text-[12px] font-semibold leading-[18px] text-g-blue-700">New</span>
+              </div>
               <button
                 type="button"
                 onClick={onManualSearch}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#D0D5DD] bg-white px-3 py-1.5 text-sm font-medium leading-5 text-[#475467] hover:bg-[#F9FAFB] transition-colors whitespace-nowrap"
+                className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-g-gray-300 bg-white px-3 py-1.5 text-[14px] font-medium leading-5 text-g-gray-600 transition-colors hover:bg-g-gray-50"
               >
                 <ManualSearchIcon />
-                Manual search
+                Manual Search
               </button>
             </div>
 
-            {/* Input area with gradient border */}
-            <div className="rounded-xl p-px mb-5 bg-gradient-to-r from-[#c084fc] via-[#60a5fa] to-[#22d3ee]">
-              <div className="bg-white rounded-[11px] flex items-center px-4 py-2.5 gap-3 h-[72px] relative">
-                <textarea
-                  ref={inputRef}
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={handleKey}
-                  placeholder="Describe the leads you want to find in natural language"
-                  rows={2}
-                  className="flex-1 text-[15px] text-[#1d2939] placeholder:text-[#9ca3af] bg-transparent border-none outline-none resize-none pt-1.5 leading-snug"
-                />
-                <div className="flex items-center shrink-0">
-                  <button
-                    onClick={handleSend}
-                    disabled={!canSend}
-                    className="size-7 flex items-center justify-center rounded-md border border-[#e4e7ec] bg-white hover:bg-[#f0f9ff] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <SendIcon active={canSend} />
-                  </button>
-                </div>
-              </div>
-            </div>
+            <div className="flex flex-col gap-6">
+              <SmartSearchInput
+                ref={inputRef}
+                value={input}
+                onChange={setInput}
+                onSend={handleSend}
+                placeholder="Try “dentists in Columbus with $2M+ in revenue”"
+              />
 
-            {/* Suggested prompts — compact pill chips in 2 rows */}
-            <div className="flex flex-col items-center gap-3">
-              <div className="flex flex-wrap justify-center gap-3">
-                {CHIPS.slice(0, 2).map((chip, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => handleSuggestedPromptClick(chip)}
-                    className="h-[28px] flex items-center gap-1.5 text-[12px] font-normal text-[#475467] bg-[#f0f5ff] hover:bg-[#e6effe] rounded-full px-3 transition-colors whitespace-nowrap"
-                  >
-                    <SparkleChipIcon />
-                    <span>{chip}</span>
-                  </button>
-                ))}
-              </div>
-              <div className="flex flex-wrap justify-center gap-3">
-                {CHIPS.slice(2, 4).map((chip, i) => (
-                  <button
-                    key={i + 2}
-                    type="button"
-                    onClick={() => handleSuggestedPromptClick(chip)}
-                    className="h-[28px] flex items-center gap-1.5 text-[12px] font-normal text-[#475467] bg-[#f0f5ff] hover:bg-[#e6effe] rounded-full px-3 transition-colors whitespace-nowrap"
-                  >
-                    <SparkleChipIcon />
-                    <span>{chip}</span>
-                  </button>
+              {/* Suggested prompts prefill the input; they never send. */}
+              <div className="flex flex-col gap-3">
+                {[CHIPS.slice(0, 2), CHIPS.slice(2, 4)].map((row, r) => (
+                  <div key={r} className="flex flex-wrap justify-center gap-2.5">
+                    {row.map((chip) => (
+                      <button
+                        key={chip}
+                        type="button"
+                        onClick={() => handleSuggestedPromptClick(chip)}
+                        className="flex h-7 items-center gap-1.5 whitespace-nowrap rounded-2xl bg-[#f0f5ff] px-3 text-[12px] font-normal leading-[18px] text-g-gray-600 transition-colors hover:bg-[#e6effe]"
+                      >
+                        <AiIcon size={14} />
+                        {chip}
+                      </button>
+                    ))}
+                  </div>
                 ))}
               </div>
             </div>
-
           </div>
         </div>
       </div>
