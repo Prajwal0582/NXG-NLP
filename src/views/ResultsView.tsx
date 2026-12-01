@@ -23,6 +23,7 @@ import {
   InputFootnote,
   ConversationHeader,
   RenameConversationModal,
+  ReturningSkeleton,
   type StepStatus,
   type LoadingOption,
 } from "../components/SmartSearchParts";
@@ -94,6 +95,8 @@ interface ResultsViewProps {
   freePromptsJustExhausted?: boolean;
   /** Design option for the first-prompt loading state (06 · 01 / 02). */
   loadingOption?: LoadingOption;
+  /** The conversation is on screen (it stays mounted while the user visits other pages). */
+  active?: boolean;
 }
 
 // ─── Processing steps ────────────────────────────────────────────────────────
@@ -377,7 +380,7 @@ function UserBubble({ prompt }: { prompt: string }) {
 const SLOW_QUERY_HINT = /\b(nationwide|national|every\s+state|all\s+states|entire\s+country|coast\s+to\s+coast)\b/i;
 
 function isSlowQuery(prompt: string): boolean {
-  return SLOW_QUERY_HINT.test(prompt);
+  return SLOW_QUERY_HINT.test(prompt) && !guidanceFor(prompt);
 }
 
 // ─── Timeout banners (progressive reassurance) ───────────────────────────────
@@ -403,43 +406,72 @@ function TimeoutBanner({ phase }: { phase: "soft" | "escalated" }) {
   );
 }
 
-function TimeoutErrorState({ onRetry, onManualSearch }: { onRetry: () => void; onManualSearch: () => void }) {
+/** Guidance / error card in the response (Figma 07 · 03 and 08 · 01–02). */
+function NoticeCard({ icon, title, desc }: { icon: "clock" | "filter-slash" | "filter"; title: string; desc: string }) {
   return (
     <div className="animate-fade-in">
       <div className="mb-3">
         <SmartSearchLabel />
       </div>
-      <div className="bg-[#f9fafb] border border-[#e4e7ec] rounded-xl px-5 py-5">
+      <div className="max-w-[780px] rounded-lg border border-g-gray-200 bg-g-gray-50 p-4">
         <div className="flex items-start gap-3">
-          <div className="size-10 rounded-full bg-[#f2f4f7] flex items-center justify-center shrink-0 mt-0.5">
-            <svg viewBox="0 0 20 20" fill="none" className="size-5 text-[#667085]" stroke="currentColor" strokeWidth="1.5">
-              <circle cx="10" cy="10" r="8" />
-              <path d="M10 5v3.5l2 2" strokeLinecap="round" strokeLinejoin="round" />
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-g-gray-100 text-g-gray-500">
+            <svg viewBox="0 0 16 16" fill="none" className="size-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              {icon === "clock" ? (
+                <>
+                  <circle cx="8" cy="8" r="6.25" />
+                  <path d="M8 4.75V8l2.25 1.5" />
+                </>
+              ) : (
+                <>
+                  <path d="M2.5 3h11l-4.25 5.25V13l-2.5-1.25V8.25L2.5 3z" />
+                  {icon === "filter-slash" && <path d="M1.75 1.75l12.5 12.5" />}
+                </>
+              )}
             </svg>
-          </div>
+          </span>
           <div className="flex-1">
-            <h4 className="text-[15px] font-semibold text-[#344054] mb-1">This query needs a narrower scope</h4>
-            <p className="text-sm text-[#667085] leading-relaxed mb-4">
-              Broad searches like this can take longer than expected. Try narrowing by location, industry, or size to get faster, more relevant results.
-            </p>
-            <div className="flex items-center gap-2.5">
-              <button
-                onClick={onManualSearch}
-                className="px-4 py-2 text-sm font-semibold text-white bg-[#008dc3] hover:bg-[#007aab] rounded-lg transition-colors"
-              >
-                Continue with manual search
-              </button>
-              <button
-                onClick={onRetry}
-                className="px-4 py-2 text-sm font-semibold text-[#344054] bg-white border border-[#d0d5dd] hover:bg-[#f9fafb] rounded-lg transition-colors"
-              >
-                Retry search
-              </button>
-            </div>
+            <h4 className="text-[14px] font-semibold leading-5 text-g-gray-700">{title}</h4>
+            <p className="mt-1 text-[14px] leading-5 text-g-gray-500">{desc}</p>
           </div>
         </div>
       </div>
     </div>
+  );
+}
+
+function TimeoutErrorState() {
+  return (
+    <NoticeCard
+      icon="clock"
+      title="This query needs a narrower scope"
+      desc="Broad searches like this can take longer than expected. Try narrowing by location, industry, or size to get faster, more relevant results."
+    />
+  );
+}
+
+type Guidance = { kind: "low" | "high"; name: string };
+
+/** 08 · Model guidance: very low / very high match counts get a guidance card instead of a result. */
+function guidanceFor(prompt: string): Guidance | null {
+  if (/vegan bakeries|boise/i.test(prompt)) return { kind: "low", name: "Vegan bakeries in Boise, ID" };
+  if (/nationwide/i.test(prompt) && !/employees?/i.test(prompt)) return { kind: "high", name: "Healthcare businesses Nationwide" };
+  return null;
+}
+
+function GuidanceCard({ kind }: { kind: Guidance["kind"] }) {
+  return kind === "low" ? (
+    <NoticeCard
+      icon="filter-slash"
+      title="Only a few leads match this search"
+      desc="Your criteria are very specific. Try removing a filter, like employee size or revenue, or widening the area (for example, all of Idaho) to find more leads."
+    />
+  ) : (
+    <NoticeCard
+      icon="filter"
+      title="This search matches a very large number of leads"
+      desc="Try narrowing it down by location, industry, or company size to get a more focused list. For example, “only clinics in Ohio with 50+ employees.”"
+    />
   );
 }
 
@@ -862,6 +894,7 @@ export default function ResultsView({
   skipAnimation,
   freePromptsJustExhausted = false,
   loadingOption = "a",
+  active = true,
 }: ResultsViewProps) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [followUpInput, setFollowUpInput] = useState("");
@@ -869,6 +902,9 @@ export default function ResultsView({
   // unless the user renamed it — a user name is never overwritten.
   const [userName, setUserName] = useState<string | null>(null);
   const [renameOpen, setRenameOpen] = useState(false);
+  // 06 · 03: coming back to a finished conversation shows a short full-page skeleton.
+  const [returning, setReturning] = useState(false);
+  const wasActive = useRef(active);
   // Smart-friction confirm shown only when the credit balance is low.
   const [lowBalanceDismissed, setLowBalanceDismissed] = useState(false);
 
@@ -1077,10 +1113,22 @@ export default function ResultsView({
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [turns.length, completedCount]);
 
+  useEffect(() => {
+    const cameBack = active && !wasActive.current;
+    wasActive.current = active;
+    const last = turns[turns.length - 1];
+    if (!cameBack || !last?.isComplete) return;
+    setReturning(true);
+    const t = setTimeout(() => setReturning(false), 1200);
+    return () => clearTimeout(t);
+  }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Smart Search is working on a turn → typing allowed, Send disabled (06 · 05).
   const busy = turns.some(t => !t.isComplete && !t.frozen && !t.timedOut);
-  const firstResponded = turns.some(t => t.isComplete && !t.invalid);
-  const conversationName = userName ?? (firstResponded ? searchScenario.conversationName : "Untitled");
+  const firstResponded = turns.some(t => t.isComplete && !t.invalid && !t.timedOut);
+  const firstGuidance = turns.length ? guidanceFor(turns[0].prompt) : null;
+  const conversationName =
+    userName ?? (firstResponded ? firstGuidance?.name ?? searchScenario.conversationName : "Untitled");
 
   // Silent send — deduct (via onFollowUp) + add the turn. Toast is handled in App.
   function sendPrompt(p: string) {
@@ -1125,14 +1173,15 @@ export default function ResultsView({
       <div ref={scrollRef} className="flex-1 overflow-y-auto overflow-x-hidden">
         <div className="flex flex-col items-center px-6 pb-6 pt-8">
           <div className="w-full max-w-[1061px]">
-            {turns.map((turn, i) => {
+            {returning && <ReturningSkeleton />}
+            {!returning && turns.map((turn, i) => {
               const payload = turnPayloads[i] ?? turn.resultSnapshot ?? null;
               return (
                 <div key={turn.id} className="mb-10">
                   <UserBubble prompt={turn.prompt} />
 
                   {turn.timedOut ? (
-                    <TimeoutErrorState onRetry={() => handleRetry(turn.prompt)} onManualSearch={onManualSearch} />
+                    <TimeoutErrorState />
                   ) : turn.invalid && turn.isComplete ? (
                     <div className="animate-fade-in mt-3">
                       <div className="mb-3">
@@ -1154,6 +1203,8 @@ export default function ResultsView({
                       </ProcessingBlock>
                       {turn.frozen && free && <FreePromptsExhaustedMessage />}
                     </>
+                  ) : guidanceFor(turn.prompt) ? (
+                    <GuidanceCard kind={guidanceFor(turn.prompt)!.kind} />
                   ) : payload ? (
                     <ScenarioResultBody
                       payload={payload}

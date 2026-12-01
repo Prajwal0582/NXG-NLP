@@ -24,6 +24,7 @@ export type ScenarioJumpId =
   | "nlp-06"
   | "nlp-07"
   | "nlp-08"
+  | "nlp-08b"
   | "nlp-09"
   | "nlp-10"
   | "pricing-s1"
@@ -78,10 +79,11 @@ export const SCENARIO_GROUPS: ScenarioGroup[] = [
   {
     title: "Smart Search states",
     items: [
-      { id: "nlp-05", code: "05", label: "Conversation naming", hint: "Untitled → rename → auto-named", ready: false },
-      { id: "nlp-06", code: "06", label: "Loading & returning to a conversation", hint: "First prompt loading, returning, typing while busy", ready: false },
+      { id: "nlp-05", code: "05", label: "Conversation naming", hint: "Untitled while processing; use the pen to rename", ready: true },
+      { id: "nlp-06", code: "06", label: "Loading & returning to a conversation", hint: "First-prompt loading (A/B in options); type while busy", ready: true },
       { id: "nlp-07", code: "07", label: "Slow response — progressive timeout", hint: "Runs a nationwide search (~15s, ~60s, ~3 min)", ready: true },
-      { id: "nlp-08", code: "08", label: "Model guidance — result counts", hint: "Low and high result counts", ready: false },
+      { id: "nlp-08", code: "08", label: "Model guidance — low result count", hint: "Vegan bakeries in Boise, ID", ready: true },
+      { id: "nlp-08b", code: "08", label: "Model guidance — high result count", hint: "All healthcare businesses nationwide", ready: true },
       { id: "nlp-09", code: "09", label: "Manual Search ↔ Smart Search", hint: "Manual Search with the switch", ready: true },
       { id: "nlp-10", code: "10", label: "Internal admin", hint: "Superadmin: NLP on/off, free prompts", ready: true },
     ],
@@ -105,4 +107,6 @@ export const SCENARIO_GROUPS: ScenarioGroup[] = [
 
 /** Prompt used when a scenario opens straight on a result (matches the Figma result screens). */
 export const SAMPLE_PROMPT = "Show healthcare businesses in California with verified contacts";
-export const SLOW_PROMPT = "Show healthcare businesses nationwide with verified contacts";
+export const SLOW_PROMPT = "Find all healthcare businesses nationwide with more than 50 employees";
+export const LOW_COUNT_PROMPT = "Find vegan bakeries in Boise, ID with 50+ employees and $5M+ revenue";
+export const HIGH_COUNT_PROMPT = "Find all healthcare businesses nationwide";

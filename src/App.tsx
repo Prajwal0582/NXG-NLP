@@ -22,7 +22,7 @@ import {
 import WelcomeModal from "./components/WelcomeModal";
 
 import ScenarioFab from "./components/ScenarioFab";
-import { SAMPLE_PROMPT, SLOW_PROMPT, type ScenarioJumpId } from "./data/prototypeScenarios";
+import { SAMPLE_PROMPT, SLOW_PROMPT, LOW_COUNT_PROMPT, HIGH_COUNT_PROMPT, type ScenarioJumpId } from "./data/prototypeScenarios";
 import LandingView from "./views/LandingView";
 import ResultsView from "./views/ResultsView";
 import ManualSearchView, { type SearchSnapshot } from "./views/ManualSearchView";
@@ -340,6 +340,16 @@ export default function App() {
       case "nlp-07":
         setupAccount("freemium-20", 19);
         openResult(SLOW_PROMPT, false);
+        return;
+      case "nlp-05":
+      case "nlp-06":
+        setupAccount("freemium-20", 19);
+        openResult(SAMPLE_PROMPT, false);
+        return;
+      case "nlp-08":
+      case "nlp-08b":
+        setupAccount("freemium-20", 19);
+        openResult(id === "nlp-08" ? LOW_COUNT_PROMPT : HIGH_COUNT_PROMPT, false);
         return;
       case "nlp-09":
         setupAccount("freemium-20", 19);
@@ -776,6 +786,7 @@ export default function App() {
                 skipAnimation={skipAnimation}
                 freePromptsJustExhausted={freePromptsJustExhausted}
                 loadingOption={loadingOption}
+                active={view === "results"}
               />
             </div>
           )}

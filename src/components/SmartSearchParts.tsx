@@ -318,3 +318,48 @@ export function ConversationHeader({
     </div>
   );
 }
+
+function Bar({ w, h = 16, className = "" }: { w: number | string; h?: number; className?: string }) {
+  return <div className={`rounded-3xl bg-g-gray-200 ${className}`} style={{ width: w, height: h }} />;
+}
+
+/** 06 · 03 Returning · results loading: full-page skeleton (header, counter and input stay real). */
+export function ReturningSkeleton() {
+  return (
+    <div className="flex w-full flex-col gap-8 animate-pulse" aria-label="Loading conversation">
+      <div className="flex justify-end">
+        <Bar w={360} h={40} className="rounded-2xl" />
+      </div>
+      <div className="flex flex-col gap-3">
+        <SmartSearchLabel />
+        <Bar w={120} h={20} />
+        <Bar w="60%" />
+        <Bar w="92%" />
+        <Bar w="88%" />
+        <Bar w="94%" />
+        <Bar w="70%" />
+      </div>
+      {[0, 1].map((k) => (
+        <div key={k} className="flex flex-col gap-3 rounded-xl border border-g-gray-200 p-5">
+          <Bar w={260} />
+          {[90, 70, 55, 40, 32, 26, 20].map((w, i) => (
+            <div key={i} className="flex items-center gap-3">
+              <Bar w={140} h={12} />
+              <Bar w={`${w}%`} h={12} />
+            </div>
+          ))}
+        </div>
+      ))}
+      <div className="flex flex-col gap-3 rounded-xl border border-g-gray-200 p-5">
+        <Bar w={220} />
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="grid grid-cols-3 gap-6">
+            <Bar w="80%" h={12} />
+            <Bar w="70%" h={12} />
+            <Bar w="60%" h={12} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
