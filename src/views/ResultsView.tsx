@@ -14,10 +14,20 @@ import {
   type InsightBlock,
 } from "../data/searchScenarios";
 import illustrationAccuracyOrange from "../assets/illustration_accuracy_orange.png";
+import SmartSearchInput from "../components/SmartSearchInput";
+import {
+  ProcessingBlock,
+  SmartSearchLabel,
+  InlineAlert,
+  AlertButton,
+  InputFootnote,
+  ConversationHeader,
+  RenameConversationModal,
+  type StepStatus,
+  type LoadingOption,
+} from "../components/SmartSearchParts";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
-
-type StepStatus = "waiting" | "active" | "done";
 
 interface Turn {
   id: number;
@@ -35,6 +45,8 @@ interface Turn {
   slowResponse?: boolean;
   timeoutPhase?: "soft" | "escalated" | "error";
   timedOut?: boolean;
+  /** First moment after Send: skeleton steps (06 · Loading option A or B). */
+  loading?: boolean;
 }
 
 interface TurnResultPayload {
@@ -80,15 +92,14 @@ interface ResultsViewProps {
   skipAnimation?: boolean;
   /** Landing/first submit that just consumed the final free prompt. */
   freePromptsJustExhausted?: boolean;
+  /** Design option for the first-prompt loading state (06 · 01 / 02). */
+  loadingOption?: LoadingOption;
 }
 
 // ─── Processing steps ────────────────────────────────────────────────────────
 
-const PROCESSING_STEP_LABELS = [
-  "Reviewing available data",
-  "Identifying qualified matches",
-  "Building insights",
-];
+/** Time the skeleton (loading option A/B) shows before the steps start. */
+const LOADING_MS = 1200;
 
 // ─── Icon components ──────────────────────────────────────────────────────────
 
@@ -167,65 +178,21 @@ function DenseBarChart({
   highlightCount?: number;
 }) {
   const [hovered, setHovered] = useState<number | null>(null);
-  const [sortDesc, setSortDesc] = useState(true);
-  const [showGrid, setShowGrid] = useState(true);
-  const [flagged, setFlagged] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const showGrid = true;
 
-  const flash = (msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => setToast(null), 1800);
-  };
-
-  const displayRows = [...rows].sort((a, b) => (sortDesc ? b.value - a.value : a.value - b.value));
+  const displayRows = [...rows].sort((a, b) => b.value - a.value);
   const max = Math.max(...rows.map(r => r.value));
   const { axisMax, ticks } = niceAxis(max);
   const rowH = rows.length > 8 ? 22 : 26;
 
-  const downloadCSV = () => {
-    const csv = ["Label,Value", ...displayRows.map(r => `"${r.label}",${r.value}`)].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${title.replace(/\s+/g, "-").toLowerCase()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    flash("Chart data exported");
-  };
-
-  const toolCls = "size-7 flex items-center justify-center rounded-md text-[#8b98a9] hover:text-[#344054] hover:bg-[#f2f4f7] transition-colors";
   // Overlay/tick alignment insets (plot column between label and value columns).
   const insetStyle = { left: labelWidth + GAP_X, right: VALUE_W + GAP_X } as const;
 
   return (
     <div className="bg-white border border-[#eaecf0] rounded-xl p-5 shadow-sm">
-      {/* Header with toolbar */}
-      <div className="flex items-center justify-between mb-5">
+      {/* Title only — no per-chart action icons (Figma read-me, global rules) */}
+      <div className="mb-5">
         <h4 className="text-sm font-semibold text-[#1d2939]">{title}</h4>
-        <div className="flex items-center gap-0.5 relative">
-          <button onClick={() => { setFlagged(f => !f); flash(flagged ? "Feedback cleared" : "Thanks for your feedback"); }} className={`${toolCls} ${flagged ? "text-[#e11d48] bg-[#fef2f2]" : ""}`} title="Flag this chart">
-            <svg viewBox="0 0 18 18" fill={flagged ? "currentColor" : "none"} className="size-4" stroke="currentColor" strokeWidth="1.4"><path d="M13 9V3h2v6h-2zm-1 1l-3 6H8.5A1.5 1.5 0 017 14.5v-2.5H3A1.5 1.5 0 011.5 10.5L2 5A1.5 1.5 0 013.5 3.5H12V10z" strokeLinejoin="round" /></svg>
-          </button>
-          <button onClick={downloadCSV} className={toolCls} title="Download CSV">
-            <svg viewBox="0 0 16 16" fill="none" className="size-4" stroke="currentColor" strokeWidth="1.4"><path d="M8 10V3m-3 4l3 3 3-3" strokeLinecap="round" strokeLinejoin="round" /><path d="M3 13h10" strokeLinecap="round" /></svg>
-          </button>
-          <button onClick={() => { setShowGrid(g => !g); flash(showGrid ? "Gridlines hidden" : "Gridlines shown"); }} className={`${toolCls} ${showGrid ? "text-[#016dee]" : ""}`} title="Toggle gridlines">
-            <svg viewBox="0 0 16 16" fill="none" className="size-4" stroke="currentColor" strokeWidth="1.4"><rect x="2" y="2" width="12" height="12" rx="1.5" /><path d="M2 6h12M6 6v8" /></svg>
-          </button>
-          <button onClick={() => { setSortDesc(s => !s); flash(sortDesc ? "Sorted ascending" : "Sorted descending"); }} className={toolCls} title="Toggle sort order">
-            <svg viewBox="0 0 16 16" fill="none" className="size-4" stroke="currentColor" strokeWidth="1.4"><path d="M11 2l3 3-8 8-3.5.5.5-3.5 8-8z" strokeLinejoin="round" /></svg>
-          </button>
-          <button onClick={() => flash("Regenerating insights…")} className={toolCls} title="Regenerate with AI">
-            <SparkleIcon size="size-4" />
-          </button>
-
-          {toast && (
-            <div className="absolute top-full right-0 mt-1.5 z-30 bg-[#1d2939] text-white text-xs font-medium px-3 py-1.5 rounded-lg shadow-lg whitespace-nowrap animate-fade-in pointer-events-none">
-              {toast}
-            </div>
-          )}
-        </div>
       </div>
 
       {/* Plot area with rotated y-axis title */}
@@ -405,79 +372,6 @@ function UserBubble({ prompt }: { prompt: string }) {
   );
 }
 
-// ─── Inline processing block ──────────────────────────────────────────────────
-
-function InlineProcessingBlock({
-  stepStatuses,
-  frozen = false,
-  descs = [
-    "Scanning available business records",
-    "Applying filters and match criteria",
-    "Ranking leads by match score and contact quality",
-  ],
-  timeoutPhase,
-}: {
-  stepStatuses: StepStatus[];
-  frozen?: boolean;
-  descs?: [string, string, string] | string[];
-  timeoutPhase?: "soft" | "escalated" | "error";
-}) {
-  const executing = !frozen && stepStatuses.some(s => s === "active");
-  const steps = PROCESSING_STEP_LABELS.map((label, i) => ({ label, desc: descs[i] ?? "" }));
-  return (
-    <div className="mb-6 animate-fade-in">
-      <div className="flex items-center gap-2 mb-4">
-        <span className={frozen ? "opacity-40 grayscale" : ""}><SparkleIcon /></span>
-        <span className={`text-sm font-semibold ${frozen ? "text-[#98a2b3]" : "text-[#1d2939]"}`}>SignalFuse</span>
-      </div>
-      <div className="flex flex-col">
-        {steps.map((step, i) => {
-          const status = stepStatuses[i];
-          const isLast = i === steps.length - 1;
-          return (
-            <div key={i} className="flex gap-4">
-              <div className="flex flex-col items-center">
-                <div className={`size-2.5 rounded-full mt-1 shrink-0 transition-colors duration-300 ${
-                  status === "done" ? "bg-[#12b76a]" : status === "active" ? "bg-[#016dee]" : "bg-[#d0d5dd]"
-                }`} />
-                {!isLast && (
-                  <div className={`w-px flex-1 my-1 min-h-[28px] transition-colors duration-300 ${
-                    status === "done" ? "bg-[#12b76a]" : "bg-[#e4e7ec]"
-                  }`} />
-                )}
-              </div>
-              <div className={`${isLast ? "" : "pb-4"}`}>
-                <p className={`text-sm font-medium transition-colors duration-300 ${
-                  status === "done" ? "text-[#101828]" : status === "active" ? "text-[#016dee]" : "text-[#98a2b3]"
-                }`}>{step.label}</p>
-                <p className={`text-[13px] mt-0.5 transition-colors duration-300 ${status === "waiting" ? "text-[#c0c7d0]" : "text-[#667085]"}`}>
-                  {step.desc}
-                </p>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {executing && (
-        <div className="mt-4 ml-[22px] flex items-center gap-2 border border-[#e4e7ec] rounded-lg px-3 py-2 w-fit bg-[#f9fafb]">
-          <svg viewBox="0 0 16 16" fill="none" className="size-4 text-[#667085]" stroke="currentColor" strokeWidth="1.5">
-            <path d="M4 5h8M4 8h8M4 11h5" strokeLinecap="round" />
-          </svg>
-          <span className="text-sm text-[#475467]">Executing Query</span>
-          <span className="flex gap-0.5 ml-1">
-            {[0, 1, 2].map(j => (
-              <span key={j} className="size-1 rounded-full bg-[#667085] animate-bounce" style={{ animationDelay: `${j * 150}ms`, animationDuration: "0.8s" }} />
-            ))}
-          </span>
-        </div>
-      )}
-      {executing && timeoutPhase && timeoutPhase !== "error" && (
-        <TimeoutBanner phase={timeoutPhase} />
-      )}
-    </div>
-  );
-}
-
 // ─── Slow-response detection ──────────────────────────────────────────────────
 
 const SLOW_QUERY_HINT = /\b(nationwide|national|every\s+state|all\s+states|entire\s+country|coast\s+to\s+coast)\b/i;
@@ -491,7 +385,7 @@ function isSlowQuery(prompt: string): boolean {
 function TimeoutBanner({ phase }: { phase: "soft" | "escalated" }) {
   const isSoft = phase === "soft";
   return (
-    <div className={`mt-4 ml-[22px] flex items-center gap-2.5 rounded-lg px-3.5 py-2.5 w-fit animate-fade-in ${
+    <div className={`ml-[22px] flex items-center gap-2.5 rounded-lg px-3.5 py-2.5 w-fit animate-fade-in ${
       isSoft
         ? "bg-[#fffaeb] border border-[#fedf89]"
         : "bg-[#eff8ff] border border-[#b2ddff]"
@@ -512,9 +406,8 @@ function TimeoutBanner({ phase }: { phase: "soft" | "escalated" }) {
 function TimeoutErrorState({ onRetry, onManualSearch }: { onRetry: () => void; onManualSearch: () => void }) {
   return (
     <div className="animate-fade-in">
-      <div className="flex items-center gap-2 mb-3">
-        <SparkleIcon />
-        <span className="text-sm font-semibold text-[#1d2939]">SignalFuse</span>
+      <div className="mb-3">
+        <SmartSearchLabel />
       </div>
       <div className="bg-[#f9fafb] border border-[#e4e7ec] rounded-xl px-5 py-5">
         <div className="flex items-start gap-3">
@@ -581,11 +474,12 @@ function ActionBanner({ totalLeads, onSave, onPurchaseList }: {
 // ─── Feedback row (inline) ───────────────────────────────────────────────────
 
 const FEEDBACK_CATEGORIES = [
-  "Results are not relevant to my search",
-  "Missing key information",
-  "Too many or too few results",
-  "Insights are not helpful",
-  "Other (please specify below)",
+  "Wrong or irrelevant leads",
+  "Filters not applied correctly",
+  "Lead count looks off",
+  "Insights not useful",
+  "Too slow",
+  "Other",
 ];
 
 function FeedbackModal({ onClose, onSubmit }: { onClose: () => void; onSubmit: () => void }) {
@@ -621,9 +515,9 @@ function FeedbackModal({ onClose, onSubmit }: { onClose: () => void; onSubmit: (
         </div>
 
         {/* Title */}
-        <h3 className="text-lg font-semibold text-[#101828] text-center mb-2">Help us improve your experience</h3>
+        <h3 className="text-lg font-semibold text-[#101828] text-center mb-2">Help us Improve your Experience</h3>
         <p className="text-sm text-[#475467] text-center mb-6 leading-relaxed">
-          Your feedback helps our Product Support team improve Smart Search and provide more relevant results.
+          Your feedback, this prompt and the response are shared with our Product Support team to improve Smart Search.
         </p>
 
         {/* Checkboxes */}
@@ -658,7 +552,7 @@ function FeedbackModal({ onClose, onSubmit }: { onClose: () => void; onSubmit: (
         <textarea
           value={comment}
           onChange={(e) => setComment(e.target.value)}
-          placeholder="Tell us more (optional)"
+          placeholder="Tell us more"
           className="w-full h-[100px] bg-white border border-[#d0d5dd] rounded-lg px-3.5 py-3 text-sm text-[#1d2939] placeholder:text-[#667085] focus:outline-none focus:border-[#008dc3] focus:ring-1 focus:ring-[#008dc3] resize-none mb-6"
         />
 
@@ -703,14 +597,21 @@ function FeedbackRow({ onFeedback }: { onFeedback: (positive: boolean) => void }
 
   return (
     <div className="mt-4">
-      <div className="flex items-center gap-3 py-4 border-t border-[#f2f4f7]">
-        <span className="text-sm text-[#475467]">Is this useful?</span>
-        <button onClick={() => { setThumbsUp(true); onFeedback(true); setModalOpen(false); }} className={`p-1 rounded hover:bg-[#f2f4f7] transition-colors ${thumbsUp === true ? "text-[#016dee]" : "text-[#98a2b3]"}`}>
-          <svg viewBox="0 0 18 18" fill={thumbsUp === true ? "#016dee" : "none"} className="size-4" stroke="currentColor" strokeWidth="1.5"><path d="M5 9V15H3V9h2zm1-1l3-6h.5a1.5 1.5 0 011.5 1.5v2.5h4a1.5 1.5 0 011.5 1.5L16 13a1.5 1.5 0 01-1.5 1.5H6V8z" strokeLinejoin="round" /></svg>
+      <div className="flex items-center gap-3 py-4">
+        <span className="text-[14px] leading-5 text-g-gray-600">Were these results useful?</span>
+        <button onClick={() => { if (thumbsUp === true) { setThumbsUp(null); return; } setThumbsUp(true); onFeedback(true); setModalOpen(false); }} className={`p-1 rounded hover:bg-[#f2f4f7] transition-colors ${thumbsUp === true ? "text-g-blue-600" : "text-g-gray-500"}`}>
+          <svg viewBox="0 0 18 18" fill={thumbsUp === true ? "#008dc3" : "none"} className="size-4" stroke="currentColor" strokeWidth="1.5"><path d="M5 9V15H3V9h2zm1-1l3-6h.5a1.5 1.5 0 011.5 1.5v2.5h4a1.5 1.5 0 011.5 1.5L16 13a1.5 1.5 0 01-1.5 1.5H6V8z" strokeLinejoin="round" /></svg>
         </button>
-        <button onClick={handleThumbsDown} className={`p-1 rounded hover:bg-[#f2f4f7] transition-colors ${thumbsUp === false ? "text-[#e11d48]" : "text-[#98a2b3]"}`}>
-          <svg viewBox="0 0 18 18" fill={thumbsUp === false ? "#e11d48" : "none"} className="size-4" stroke="currentColor" strokeWidth="1.5"><path d="M13 9V3h2v6h-2zm-1 1l-3 6H8.5A1.5 1.5 0 017 14.5v-2.5H3A1.5 1.5 0 011.5 10.5L2 5A1.5 1.5 0 013.5 3.5H12V10z" strokeLinejoin="round" /></svg>
+        <button onClick={() => (thumbsUp === false ? setThumbsUp(null) : handleThumbsDown())} className={`p-1 rounded hover:bg-[#f2f4f7] transition-colors ${thumbsUp === false ? "text-g-blue-600" : "text-g-gray-500"}`}>
+          <svg viewBox="0 0 18 18" fill={thumbsUp === false ? "#008dc3" : "none"} className="size-4" stroke="currentColor" strokeWidth="1.5"><path d="M13 9V3h2v6h-2zm-1 1l-3 6H8.5A1.5 1.5 0 017 14.5v-2.5H3A1.5 1.5 0 011.5 10.5L2 5A1.5 1.5 0 013.5 3.5H12V10z" strokeLinejoin="round" /></svg>
         </button>
+        <span className="text-g-gray-500">
+          <svg viewBox="0 0 16 16" fill="none" className="size-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden>
+            <circle cx="8" cy="8" r="6.25" />
+            <path d="M8 7.25v3.75" />
+            <circle cx="8" cy="5" r="0.5" fill="currentColor" stroke="none" />
+          </svg>
+        </span>
       </div>
 
       {modalOpen && createPortal(<FeedbackModal onClose={handleClose} onSubmit={handleSubmit} />, document.body)}
@@ -721,7 +622,7 @@ function FeedbackRow({ onFeedback }: { onFeedback: (positive: boolean) => void }
 /** Concluding assistant message when the final free prompt was just used. */
 function FreePromptsExhaustedMessage() {
   return (
-    <div className="mt-10 pt-8 border-t border-[#eaecf0] flex flex-col items-center text-center px-4 animate-fade-in">
+    <div className="mt-10 pt-8 pb-4 border-t border-[#eaecf0] flex flex-col items-center text-center px-4 animate-fade-in">
       <img
         src={illustrationAccuracyOrange}
         alt=""
@@ -730,10 +631,10 @@ function FreePromptsExhaustedMessage() {
         className="w-[160px] max-w-[40%] h-auto mb-6 select-none"
       />
       <h3 className="text-[20px] font-semibold leading-[30px] text-g-gray-800 mb-2">
-        You&apos;re out of free prompts!
+        You’ve used all 20 free prompts.
       </h3>
-      <p className="text-[16px] font-normal leading-6 text-g-gray-600 max-w-md">
-        Upgrade your account to continue using Smart Search.
+      <p className="text-[16px] font-normal leading-6 text-g-gray-600 max-w-[718px]">
+        Upgrade for unlimited prompts or keep building your list with Manual Search.
       </p>
     </div>
   );
@@ -747,6 +648,7 @@ function ScenarioResultBody({
   onPurchaseList,
   onSave,
   onFeedback,
+  onFollowUpChip,
   showFreePromptsExhausted = false,
 }: {
   payload: TurnResultPayload;
@@ -754,6 +656,8 @@ function ScenarioResultBody({
   onPurchaseList: (resultCount: number) => void;
   onSave: () => void;
   onFeedback: (positive: boolean) => void;
+  /** Suggested follow-up chip → prefills the input (never sends). */
+  onFollowUpChip?: (chip: string) => void;
   showFreePromptsExhausted?: boolean;
 }) {
   const [sourcesOpen, setSourcesOpen] = useState(false);
@@ -765,9 +669,8 @@ function ScenarioResultBody({
 
   return (
     <div className="animate-fade-in">
-      <div className="flex items-center gap-2 mb-3">
-        <SparkleIcon />
-        <span className="text-sm font-semibold text-[#1d2939]">SignalFuse</span>
+      <div className="mb-3">
+        <SmartSearchLabel />
       </div>
 
       <button
@@ -859,13 +762,36 @@ function ScenarioResultBody({
         onPurchaseList={onPurchaseList}
       />
 
+      {payload.followUpChips.length > 0 && !showFreePromptsExhausted && (
+        <div className="flex flex-col gap-3 border-b border-g-gray-200 pb-5">
+          <p className="flex items-center gap-2 text-[14px] font-semibold leading-5 text-g-gray-800">
+            <svg viewBox="0 0 14 14" className="size-3.5" aria-hidden>
+              <path d="M7 0c.5 3.6 2.4 5.5 7 7-4.6 1.5-6.5 3.4-7 7-.5-3.6-2.4-5.5-7-7 4.6-1.5 6.5-3.4 7-7Z" fill="#016DEE" />
+            </svg>
+            Suggested follow-up questions
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {payload.followUpChips.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => onFollowUpChip?.(chip)}
+                className="rounded-full border border-[#b2ddff] bg-[#f5f9ff] px-3.5 py-1.5 text-[14px] font-normal leading-5 text-[#016dee] transition-colors hover:bg-[#eaf3ff]"
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <FeedbackRow onFeedback={onFeedback} />
 
       {showFreePromptsExhausted ? (
         <FreePromptsExhaustedMessage />
       ) : (
-        <p className="text-sm text-[#667085] mt-3 mb-1">
-          You can further refine these results or optimize your list by adding another prompt below.
+        <p className="text-[14px] leading-5 text-g-gray-600 mt-3 mb-1">
+          Want to narrow it down? Just ask, like “only ones with 50+ employees.”
         </p>
       )}
     </div>
@@ -896,7 +822,6 @@ function LeadsSection({
       <h3 className="text-base font-semibold text-[#1d2939] mb-0.5">Top Qualified Leads</h3>
       <p className="text-sm text-[#475467] mb-3">
         Ranked by revenue and employee count with verified contact information.
-        {" "}Showing a paginated sample of {totalLeads.toLocaleString()} qualified matches.
       </p>
       <ActionBanner totalLeads={totalLeads} onSave={onSave} onPurchaseList={onPurchaseList} />
       <LeadTable
@@ -936,9 +861,14 @@ export default function ResultsView({
   onFollowUp,
   skipAnimation,
   freePromptsJustExhausted = false,
+  loadingOption = "a",
 }: ResultsViewProps) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [followUpInput, setFollowUpInput] = useState("");
+  // Conversation name (05): "Untitled" until the first response; then auto-named
+  // unless the user renamed it — a user name is never overwritten.
+  const [userName, setUserName] = useState<string | null>(null);
+  const [renameOpen, setRenameOpen] = useState(false);
   // Smart-friction confirm shown only when the credit balance is low.
   const [lowBalanceDismissed, setLowBalanceDismissed] = useState(false);
 
@@ -1044,7 +974,7 @@ export default function ResultsView({
   // completes and no data is ever generated.
   const addTurn = useCallback((p: string, frozen = false, invalid = false, showFreePromptsExhausted = false, slow = false) => {
     const id = nextId.current++;
-    setTurns(prev => [...prev, { id, prompt: p, stepStatuses: ["waiting", "waiting", "waiting"], isComplete: false, frozen, invalid, showFreePromptsExhausted, slowResponse: slow }]);
+    setTurns(prev => [...prev, { id, prompt: p, stepStatuses: ["waiting", "waiting", "waiting"], isComplete: false, frozen, invalid, showFreePromptsExhausted, slowResponse: slow, loading: !frozen && !invalid }]);
     if (frozen || invalid) {
       if (invalid) setTimeout(() => setTurns(prev => prev.map(t => t.id !== id ? t : { ...t, isComplete: true })), 600);
       return;
@@ -1055,13 +985,16 @@ export default function ResultsView({
 
     const setPhase = (phase: Turn["timeoutPhase"]) =>
       setTurns(prev => prev.map(t => t.id !== id ? t : { ...t, timeoutPhase: phase }));
+    // Skeleton first (loading option A/B), then the live steps.
+    const L = LOADING_MS;
+    setTimeout(() => setTurns(prev => prev.map(t => t.id !== id ? t : { ...t, loading: false })), L);
 
     if (slow) {
-      setTimeout(() => upd(0, "active"), 80);
-      setTimeout(() => { upd(0, "done"); upd(1, "active"); }, 2000);
-      setTimeout(() => { upd(1, "done"); upd(2, "active"); }, 4000);
-      setTimeout(() => setPhase("soft"), 7000);
-      setTimeout(() => setPhase("escalated"), 14000);
+      setTimeout(() => upd(0, "active"), L + 80);
+      setTimeout(() => { upd(0, "done"); upd(1, "active"); }, L + 2000);
+      setTimeout(() => { upd(1, "done"); upd(2, "active"); }, L + 4000);
+      setTimeout(() => setPhase("soft"), L + 7000);
+      setTimeout(() => setPhase("escalated"), L + 14000);
       setTimeout(() => {
         setTurns(prev => prev.map(t => t.id !== id ? t : {
           ...t,
@@ -1069,14 +1002,14 @@ export default function ResultsView({
           timedOut: true,
           stepStatuses: ["done", "done", "waiting"] as StepStatus[],
         }));
-      }, 22000);
+      }, L + 22000);
       return;
     }
 
-    setTimeout(() => upd(0, "active"), 80);
-    setTimeout(() => { upd(0, "done"); upd(1, "active"); }, 1200);
-    setTimeout(() => { upd(1, "done"); upd(2, "active"); }, 2300);
-    setTimeout(() => upd(2, "done"), 3200);
+    setTimeout(() => upd(0, "active"), L + 80);
+    setTimeout(() => { upd(0, "done"); upd(1, "active"); }, L + 1200);
+    setTimeout(() => { upd(1, "done"); upd(2, "active"); }, L + 2300);
+    setTimeout(() => upd(2, "done"), L + 3200);
     setTimeout(() => {
       setTurns(prev => {
         const idx = prev.findIndex(t => t.id === id);
@@ -1091,7 +1024,7 @@ export default function ResultsView({
           : buildRefinedPayload(searchScenario, p, prevCount);
         return prev.map(t => t.id !== id ? t : { ...t, isComplete: true, resultSnapshot: snapshot });
       });
-    }, 3500);
+    }, L + 3500);
   }, [searchScenario]);
 
   const addTurnInstant = useCallback((p: string, showFreePromptsExhausted = false) => {
@@ -1144,6 +1077,11 @@ export default function ResultsView({
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [turns.length, completedCount]);
 
+  // Smart Search is working on a turn → typing allowed, Send disabled (06 · 05).
+  const busy = turns.some(t => !t.isComplete && !t.frozen && !t.timedOut);
+  const firstResponded = turns.some(t => t.isComplete && !t.invalid);
+  const conversationName = userName ?? (firstResponded ? searchScenario.conversationName : "Untitled");
+
   // Silent send — deduct (via onFollowUp) + add the turn. Toast is handled in App.
   function sendPrompt(p: string) {
     const exhaustedByThis = free && promptsRemaining === 1;
@@ -1156,7 +1094,7 @@ export default function ResultsView({
   function interceptSubmit(p: string) {
     if (!p.trim()) return;
     const trimmed = p.trim();
-    if (isExhausted) return;
+    if (isExhausted || busy) return;
     if (trimmed === "123") {
       addTurn(trimmed, false, true);
       setFollowUpInput("");
@@ -1169,123 +1107,82 @@ export default function ResultsView({
     addTurn(turnPrompt, false, false, false, false);
   }
 
-  function handleModifySearch() {
-    const input = document.querySelector<HTMLInputElement>('input[placeholder*="refine"]') ??
-                  document.querySelector<HTMLInputElement>('input[placeholder*="Upgrade"]');
-    input?.focus();
-  }
-
-  function handleKey(e: React.KeyboardEvent) {
-    if (e.key === "Enter" && !e.shiftKey && followUpInput.trim()) {
-      e.preventDefault();
-      interceptSubmit(followUpInput.trim());
-    }
-  }
-
-  // Out of prompts → lock the send button (composer, alert and counter stay visible).
+  // Out of prompts / credits → the input is replaced by the blocked state.
   const sendLocked = isExhausted || isCreditExhausted;
-  const sendDisabled = !followUpInput.trim() || sendLocked;
 
   return (
-    <div className="flex flex-col h-full bg-white">
-
-      {/* ── Full-width page header ────────────────────────────────────────── */}
-      <div className="px-6 py-3 border-b border-[#eaecf0] shrink-0 bg-white">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button onClick={onBack} className="text-[#475467] hover:text-[#1d2939] p-1 rounded hover:bg-[#f2f4f7] transition-colors">
-              <svg viewBox="0 0 20 20" fill="none" className="size-5" stroke="currentColor" strokeWidth="2"><path d="M12 5L7 10l5 5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </button>
-            <div>
-              <h1 className="text-base font-semibold text-[#1d2939] leading-tight">Smart Search</h1>
-              {prompt && <p className="text-xs text-[#667085] mt-0.5">{prompt.length > 70 ? prompt.slice(0, 70) + "…" : prompt}</p>}
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button onClick={onNewChat} className="flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-medium text-[#344054] border border-[#d0d5dd] rounded-lg bg-white hover:bg-[#f9fafb] transition-colors">
-              <svg viewBox="0 0 16 16" fill="none" className="size-4 text-[#475467]" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M8 3v10M3 8h10" /></svg>
-              New chat
-            </button>
-            <button onClick={onHistory} className="flex items-center gap-2 px-3.5 py-1.5 text-sm font-medium text-[#344054] border border-[#d0d5dd] rounded-lg bg-white hover:bg-[#f9fafb] transition-colors">
-              <svg viewBox="0 0 16 16" fill="none" className="size-4 text-[#475467]" stroke="currentColor" strokeWidth="1.5"><circle cx="8" cy="8" r="6.5" /><path d="M8 5v3.5l2 2" strokeLinecap="round" /></svg>
-              History
-            </button>
-          </div>
-        </div>
+    <div className="flex h-full flex-col bg-white">
+      {/* ── Page header stays put; the conversation scrolls under it (Figma 4.2 / 02) ── */}
+      <div className="shrink-0 px-6 pt-6">
+        <ConversationHeader
+          name={conversationName}
+          onBack={onBack}
+          onRename={() => setRenameOpen(true)}
+          onNewSearch={onNewChat}
+          onHistory={onHistory}
+        />
       </div>
-
-      {/* ── Scrollable conversation ───────────────────────────────────────── */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto overflow-x-hidden">
-        <div className="max-w-[1150px] mx-auto px-4 py-8">
+        <div className="flex flex-col items-center px-6 pb-6 pt-8">
+          <div className="w-full max-w-[1061px]">
+            {turns.map((turn, i) => {
+              const payload = turnPayloads[i] ?? turn.resultSnapshot ?? null;
+              return (
+                <div key={turn.id} className="mb-10">
+                  <UserBubble prompt={turn.prompt} />
 
-          {turns.map((turn, i) => {
-            const payload = turnPayloads[i] ?? turn.resultSnapshot ?? null;
-
-            return (
-              <div key={turn.id} className="mb-8">
-                <UserBubble prompt={turn.prompt} />
-
-                {turn.timedOut ? (
-                  <TimeoutErrorState
-                    onRetry={() => handleRetry(turn.prompt)}
-                    onManualSearch={onManualSearch}
-                  />
-                ) : turn.invalid && turn.isComplete ? (
-                  <div className="animate-fade-in mt-3">
-                    <div className="flex items-center gap-2 mb-3">
-                      <SparkleIcon />
-                      <span className="text-sm font-semibold text-[#1d2939]">SignalFuse</span>
+                  {turn.timedOut ? (
+                    <TimeoutErrorState onRetry={() => handleRetry(turn.prompt)} onManualSearch={onManualSearch} />
+                  ) : turn.invalid && turn.isComplete ? (
+                    <div className="animate-fade-in mt-3">
+                      <div className="mb-3">
+                        <SmartSearchLabel />
+                      </div>
+                      <p className="text-sm text-[#475467] leading-relaxed">I can currently help only with finding leads for you.</p>
                     </div>
-                    <p className="text-sm text-[#475467] leading-relaxed">I can currently help only with finding leads for you.</p>
-                  </div>
-                ) : !turn.isComplete ? (
-                  <InlineProcessingBlock
-                    stepStatuses={turn.stepStatuses}
-                    frozen={turn.frozen}
-                    descs={searchScenario.processingDescs}
-                    timeoutPhase={turn.timeoutPhase}
-                  />
-                ) : payload ? (
-                  <ScenarioResultBody
-                    payload={payload}
-                    isFreemium={free}
-                    onPurchaseList={onPurchaseList}
-                    onSave={onSave}
-                    onFeedback={onFeedback}
-                    showFreePromptsExhausted={!!turn.showFreePromptsExhausted}
-                  />
-                ) : null}
-              </div>
-            );
-          })}
-
-          <div ref={bottomRef} />
+                  ) : !turn.isComplete ? (
+                    <>
+                      <ProcessingBlock
+                        stepStatuses={turn.stepStatuses}
+                        frozen={turn.frozen}
+                        descs={searchScenario.processingDescs}
+                        loading={turn.loading ? loadingOption : null}
+                      >
+                        {!turn.frozen && !turn.loading && turn.timeoutPhase && turn.timeoutPhase !== "error" && (
+                          <TimeoutBanner phase={turn.timeoutPhase} />
+                        )}
+                      </ProcessingBlock>
+                      {turn.frozen && free && <FreePromptsExhaustedMessage />}
+                    </>
+                  ) : payload ? (
+                    <ScenarioResultBody
+                      payload={payload}
+                      isFreemium={free}
+                      onPurchaseList={onPurchaseList}
+                      onSave={onSave}
+                      onFeedback={onFeedback}
+                      onFollowUpChip={sendLocked ? undefined : (chip) => setFollowUpInput(chip)}
+                      showFreePromptsExhausted={!!turn.showFreePromptsExhausted}
+                    />
+                  ) : null}
+                </div>
+              );
+            })}
+            <div ref={bottomRef} />
+          </div>
         </div>
       </div>
 
-      {/* ── Sticky footer — composer always stays visible (send locks at 0) ─ */}
-      <div className="shrink-0 bg-white border-t border-[#eaecf0] shadow-[0_-4px_20px_rgba(0,0,0,0.07)]">
-        <div className="mx-auto py-4 relative max-w-[1150px] px-4">
-
-          {/* Subscriber low-balance bar */}
+      {/* ── Sticky input area (alerts + Smart Search input) ─────────────────── */}
+      <div className="relative shrink-0 border-t border-g-gray-200 bg-white pb-2.5 pt-4 shadow-[0px_-4px_10px_rgba(0,0,0,0.07)]">
+        <div className="mx-auto flex w-full max-w-[1061px] flex-col gap-2.5 px-4">
+          {/* 4.3 · Low balance (credits) */}
           {isLowCredit && !isCreditExhausted && !lowBalanceDismissed && (
-            <div className="flex items-center justify-between gap-3 bg-[#344054] rounded-lg px-5 py-3 mb-2">
-              <div className="flex items-center gap-2">
-                <svg viewBox="0 0 16 16" fill="none" className="size-4 shrink-0" stroke="#d0d5dd" strokeWidth="1.5">
-                  <circle cx="8" cy="8" r="6.5" />
-                  <path d="M8 5h.01M8 7.5v3.5" strokeLinecap="round" />
-                </svg>
-                <p className="text-sm text-white">Low balance · {creditsRemaining} credits left</p>
-              </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <button onClick={onBuyCredits} className="px-4 py-2 text-sm font-semibold text-white bg-[#008dc3] hover:bg-[#007aab] rounded-lg transition-colors whitespace-nowrap">Buy credits</button>
-                <button onClick={() => setLowBalanceDismissed(true)} aria-label="Dismiss" className="text-[#d0d5dd] hover:text-white transition-colors">
-                  <svg viewBox="0 0 14 14" fill="none" className="size-3.5" stroke="currentColor" strokeWidth="1.8">
-                    <path d="M3 3l8 8M11 3l-8 8" strokeLinecap="round" />
-                  </svg>
-                </button>
-              </div>
-            </div>
+            <InlineAlert
+              title={`Low balance · ${creditsRemaining} credits left`}
+              actions={<AlertButton primary onClick={onBuyCredits}>Buy credits</AlertButton>}
+              onClose={() => setLowBalanceDismissed(true)}
+            />
           )}
 
           {/* First-prompt coach tip (once per session, subscriber-credit only) */}
@@ -1304,86 +1201,68 @@ export default function ResultsView({
             </div>
           )}
 
-          {/* Freemium low-balance bar */}
+          {/* 3.6 · 5 or fewer free prompts */}
           {isLowPrompt && !isExhausted && (
-            <div className="flex items-center justify-between gap-3 bg-[#1d2939] rounded-lg px-5 py-3 mb-2">
-              <div className="flex items-center gap-2">
-                <svg viewBox="0 0 16 16" fill="none" className="size-4 shrink-0" stroke="#98a2b3" strokeWidth="1.5">
-                  <circle cx="8" cy="8" r="6.5" />
-                  <path d="M8 5h.01M8 7.5v3.5" strokeLinecap="round" />
-                </svg>
-                <p className="text-sm text-white"><span className="font-semibold">{promptsRemaining} free prompts remaining.</span> <span className="text-[#d0d5dd]">Upgrade for unlimited access to this feature.</span></p>
-              </div>
-              <button onClick={onPlans} className="px-4 py-2 text-sm font-semibold text-white bg-[#008dc3] hover:bg-[#007aab] rounded-lg transition-colors whitespace-nowrap shrink-0">Upgrade account</button>
-            </div>
+            <InlineAlert
+              title={`${promptsRemaining} free prompts remaining.`}
+              desc="After that, upgrade to keep using Smart Search."
+              actions={<AlertButton primary onClick={onPlans}>Upgrade account</AlertButton>}
+            />
           )}
 
-          {/* Freemium exhausted bar */}
+          {/* 3.7 / 3.8 · Free prompts exhausted */}
           {free && promptsRemaining <= 0 && (
-            <div className="flex items-center justify-between gap-3 bg-[#1d2939] rounded-lg px-5 py-3 mb-2">
-              <div className="flex items-center gap-2">
-                <svg viewBox="0 0 16 16" fill="none" className="size-4 shrink-0" stroke="#98a2b3" strokeWidth="1.5">
-                  <circle cx="8" cy="8" r="6.5" />
-                  <path d="M8 5h.01M8 7.5v3.5" strokeLinecap="round" />
-                </svg>
-                <p className="text-sm text-white"><span className="font-semibold">0 free prompts left.</span> <span className="text-[#d0d5dd]">Upgrade for unlimited access to this feature.</span></p>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button onClick={onManualSearch} className="px-4 py-2 text-sm font-semibold text-white border border-[#475467] rounded-lg hover:bg-[#344054] transition-colors whitespace-nowrap">Go to manual search</button>
-                <button onClick={onPlans} className="px-4 py-2 text-sm font-semibold text-white bg-[#008dc3] hover:bg-[#007aab] rounded-lg transition-colors whitespace-nowrap">Upgrade account</button>
-              </div>
-            </div>
+            <InlineAlert
+              title="0 free prompts remaining."
+              desc="Upgrade to keep using Smart Search or switch to Manual Search."
+              actions={
+                <>
+                  <AlertButton onClick={onManualSearch}>Switch to Manual Search</AlertButton>
+                  <AlertButton primary onClick={onPlans}>Upgrade</AlertButton>
+                </>
+              }
+            />
           )}
 
-          {/* Subscriber credits exhausted bar */}
+          {/* 4.4 · Out of credits */}
           {isCreditExhausted && (
-            <div className="flex items-center gap-1 bg-g-gray-700 border border-g-gray-500 rounded-lg p-4 mb-2">
-              <div className="flex flex-1 min-w-0 flex-col gap-1">
-                <div className="flex items-start gap-2">
-                  <svg viewBox="0 0 16 16" fill="none" className="size-3.5 shrink-0 mt-0.5" stroke="white" strokeWidth="1.5">
-                    <circle cx="8" cy="8" r="6.5" />
-                    <path d="M8 5h.01M8 7.5v3.5" strokeLinecap="round" />
-                  </svg>
-                  <p className="text-xs font-medium leading-[18px] text-white">Insufficient credit balance</p>
-                </div>
-                <p className="text-xs leading-[18px] text-g-gray-300">Your account credits have been exhausted. Purchase more credits to continue using Smart search.</p>
-              </div>
-              <div className="px-2 shrink-0">
-                <button onClick={onBuyCredits} className="px-3 py-1.5 text-sm leading-5 text-white bg-g-blue-600 border border-g-blue-600 hover:bg-g-blue-700 rounded-md transition-colors whitespace-nowrap">Buy credits</button>
-              </div>
-            </div>
+            <InlineAlert
+              title="You’re out of credits."
+              desc="Buy credits to keep using Smart Search."
+              actions={<AlertButton primary onClick={onBuyCredits}>Buy credits</AlertButton>}
+            />
           )}
 
-          {/* Composer — stays visible; send locks once the free prompt is spent */}
-          <div className={`rounded-xl p-px ${sendLocked ? "bg-[#e4e7ec]" : "bg-gradient-to-r from-[#c084fc] via-[#60a5fa] to-[#22d3ee]"}`}>
-            <div className={`rounded-[11px] flex items-center px-4 py-2.5 gap-3 ${sendLocked ? "bg-[#f9fafb]" : "bg-white"}`}>
-              <input
-                value={followUpInput}
-                onChange={e => setFollowUpInput(e.target.value)}
-                onKeyDown={handleKey}
-                disabled={sendLocked}
-                placeholder={sendLocked ? "Upgrade to continue using Smart Search" : "Ask me to refine, expand or narrow your lead list…"}
-                className={`flex-1 text-sm bg-transparent border-none outline-none placeholder:text-[#9ca3af] ${sendLocked ? "text-[#98a2b3] cursor-not-allowed" : "text-[#1d2939]"}`}
-              />
-              <div className="flex items-center shrink-0">
-                <button
-                  onClick={() => followUpInput.trim() && interceptSubmit(followUpInput.trim())}
-                  disabled={sendDisabled}
-                  title={sendLocked ? "Upgrade to send more prompts" : undefined}
-                  className="size-8 flex items-center justify-center rounded-lg border border-[#e4e7ec] bg-white hover:bg-[#f0f9ff] transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white"
-                >
-                  <SendIcon active={!!followUpInput.trim() && !sendLocked} />
-                </button>
-              </div>
-            </div>
+          <div className="flex flex-col gap-2.5">
+            <SmartSearchInput
+              value={sendLocked ? "" : followUpInput}
+              onChange={setFollowUpInput}
+              onSend={() => interceptSubmit(followUpInput)}
+              busy={busy && !sendLocked}
+              readOnly={sendLocked}
+              placeholder={
+                isCreditExhausted
+                  ? "Buy credits to keep going"
+                  : sendLocked
+                    ? "Upgrade or switch to Manual Search to keep going."
+                    : "Tell us what to change"
+              }
+            />
+            <InputFootnote busyHint={busy && !sendLocked && followUpInput.trim().length > 0} />
           </div>
-
-          <p className="text-center text-xs text-[#98a2b3] mt-2">
-            Salesgenie AI may make mistakes. Review criteria before opening your list.
-          </p>
         </div>
       </div>
 
+      {renameOpen && (
+        <RenameConversationModal
+          initialName={conversationName === "Untitled" ? "" : conversationName}
+          onSave={(n) => {
+            setUserName(n);
+            setRenameOpen(false);
+          }}
+          onCancel={() => setRenameOpen(false)}
+        />
+      )}
     </div>
   );
 }

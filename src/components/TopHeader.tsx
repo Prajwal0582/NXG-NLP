@@ -102,7 +102,8 @@ export default function TopHeader({
 
   const mcpOn = useMcpAwareness().preset !== "off";
   const isCredit = scenario === "subscriber-credit" || scenario === "subscriber-credit-0";
-  const showPromptAllowance = promptsRemaining > 0;
+  // Free accounts always see the counter (incl. 0 of 20, Figma 3.7); subscribers until their free prompts run out.
+  const showPromptAllowance = isFreemium || promptsRemaining > 0;
   const promptPct = Math.max(0, (promptsRemaining / freePromptsTotal) * 100);
   const isLow = isFreemium && promptsRemaining <= 5;
 

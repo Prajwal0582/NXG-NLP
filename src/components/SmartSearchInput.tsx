@@ -52,11 +52,11 @@ const SmartSearchInput = forwardRef<HTMLInputElement, SmartSearchInputProps>(fun
   return (
     <div
       className={`w-full rounded-xl p-[1.5px] ${className}`}
-      style={{ background: readOnly ? "#EAECF0" : AI_INPUT_GRADIENT }}
+      style={{ background: AI_INPUT_GRADIENT }}
     >
       <div
         className={`flex h-12 items-center gap-1.5 rounded-[10.5px] px-3 ${
-          readOnly ? "bg-g-gray-50" : hasText ? "bg-g-gray-50" : "bg-white"
+          readOnly ? "bg-g-gray-100" : hasText ? "bg-g-gray-50" : "bg-white"
         }`}
       >
         <input
@@ -80,10 +80,12 @@ const SmartSearchInput = forwardRef<HTMLInputElement, SmartSearchInputProps>(fun
           onClick={() => canSend && onSend()}
           disabled={!canSend}
           aria-label={busy ? "Smart Search is working" : "Send"}
-          className={`flex size-8 shrink-0 items-center justify-center rounded-md border text-white transition-colors ${
+          className={`flex size-8 shrink-0 items-center justify-center rounded-md border transition-colors ${
             canSend
-              ? "border-g-blue-600 bg-g-blue-600 hover:bg-g-blue-700"
-              : "cursor-not-allowed border-g-gray-300 bg-g-gray-300"
+              ? "border-g-blue-600 bg-g-blue-600 text-white hover:bg-g-blue-700"
+              : readOnly
+                ? "cursor-not-allowed border-g-gray-300 bg-white text-g-gray-400"
+                : "cursor-not-allowed border-g-gray-300 bg-g-gray-300 text-white"
           }`}
         >
           {busy ? <SpinnerGlyph /> : <SendGlyph />}

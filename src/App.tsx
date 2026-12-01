@@ -64,6 +64,22 @@ function getReservedCredits(scenario: UserScenario): number {
   return (scenario === "subscriber-credit" || scenario === "subscriber-credit-0") ? 18 : 0;
 }
 
+/** Per-viewer convenience: remembers the design options picked in the floating button. */
+function readOption(key: string, fallback: string) {
+  try {
+    return localStorage.getItem(key) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+function writeOption(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* storage blocked */
+  }
+}
+
 function isFreemiumScenario(s: UserScenario) {
   return s.startsWith("freemium-");
 }
@@ -97,6 +113,9 @@ export default function App() {
   // ?view=pricing (shareable review link) skips the welcome and opens Pricing.
   const pricingLink = new URLSearchParams(window.location.search).get("view") === "pricing";
   const [welcomeModalOpen, setWelcomeModalOpen] = useState(!pricingLink);
+  // Open design options from the Figma read-me, switchable from the floating button.
+  const [loadingOption, setLoadingOption] = useState<"a" | "b">(() => readOption("sg-opt-loading", "a") as "a" | "b");
+  const [saveDialogOption, setSaveDialogOption] = useState<"1" | "2">(() => readOption("sg-opt-save", "1") as "1" | "2");
   /** Last scenario opened from the floating Scenarios button. */
   const [fabCurrent, setFabCurrent] = useState<ScenarioJumpId | null>(null);
 
@@ -736,6 +755,7 @@ export default function App() {
                 onFollowUp={handleFollowUp}
                 skipAnimation={skipAnimation}
                 freePromptsJustExhausted={freePromptsJustExhausted}
+                loadingOption={loadingOption}
               />
             </div>
           )}
@@ -859,7 +879,26 @@ export default function App() {
       {mcp.settingsOpen && <SettingsSheet />}
       {exportToast && <ExportStartedToast {...exportToast} onClose={() => setExportToast(null)} />}
       <McpWhatsNewCard suppressed={!awarenessCalm} />
-      <ScenarioFab current={fabCurrent} onJump={jumpTo} designOptions={[]} />
+      <ScenarioFab
+        current={fabCurrent}
+        onJump={jumpTo}
+        designOptions={[
+          {
+            id: "loading",
+            label: "First-prompt loading (06)",
+            value: loadingOption,
+            choices: [{ value: "a", label: "A" }, { value: "b", label: "B" }],
+            onChange: (v) => { setLoadingOption(v as "a" | "b"); writeOption("sg-opt-loading", v); },
+          },
+          {
+            id: "save",
+            label: "Save dialog (3.3)",
+            value: saveDialogOption,
+            choices: [{ value: "1", label: "Option 1" }, { value: "2", label: "Option 2" }],
+            onChange: (v) => { setSaveDialogOption(v as "1" | "2"); writeOption("sg-opt-save", v); },
+          },
+        ]}
+      />
     </div>
   );
 }

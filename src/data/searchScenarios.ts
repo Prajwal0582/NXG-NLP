@@ -59,6 +59,8 @@ export interface RefinementConfig {
 export interface SearchScenario {
   id: string;
   prompt: string;
+  /** System name given after the first response (~3 words, Figma 05 · 05). */
+  conversationName: string;
   match: (prompt: string) => boolean;
   title: string;
   totalMatches: number;
@@ -157,6 +159,7 @@ const HC_LEADS_LA_SD = HC_LEADS.filter(
 
 export const HEALTHCARE_SCENARIO: SearchScenario = {
   id: "healthcareCalifornia",
+  conversationName: "Healthcare businesses California",
   prompt: "Show healthcare businesses in California with verified contacts",
   match: (p) => {
     const x = p.toLowerCase();
@@ -240,10 +243,10 @@ export const HEALTHCARE_SCENARIO: SearchScenario = {
   ],
   leads: HC_LEADS,
   followUpChips: [
-    "Only show businesses with 100+ employees",
+    "Only show independent operators",
     "Focus on Los Angeles and San Diego",
-    "Show businesses with verified executive contacts",
-    "Exclude hospital-affiliated organizations",
+    "Show businesses with verified contacts",
+    "Narrow this to companies with 50–250 employees",
   ],
   refineGuidance: "Want to narrow these results? Add another requirement below and I'll refine this list.",
   refinements: [
@@ -368,6 +371,7 @@ const TX_LEADS: ScenarioLead[] = [
 
 export const RESTAURANTS_SCENARIO: SearchScenario = {
   id: "restaurantsTexas",
+  conversationName: "Restaurants Texas 20+ employees",
   prompt: "Find restaurants in Texas with more than 20 employees",
   match: (p) => {
     const x = p.toLowerCase();
@@ -530,6 +534,7 @@ const MFG_LEADS: ScenarioLead[] = [
 
 export const MANUFACTURERS_SCENARIO: SearchScenario = {
   id: "manufacturersRevenue",
+  conversationName: "Manufacturers above $5M",
   prompt: "Find manufacturers with annual revenue above $5M",
   match: (p) => {
     const x = p.toLowerCase();
@@ -705,6 +710,7 @@ const SEA_LEADS: ScenarioLead[] = [
 
 export const CAFES_SCENARIO: SearchScenario = {
   id: "cafesSeattle",
+  conversationName: "Cafes downtown Seattle",
   prompt: "Find cafes within 10 miles of downtown Seattle",
   match: (p) => {
     const x = p.toLowerCase();
