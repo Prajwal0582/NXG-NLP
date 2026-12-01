@@ -22,7 +22,7 @@ export default function Toast({ message, onClose }: ToastProps) {
 
   return (
     <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 animate-fade-in">
-      <div className="flex items-center gap-3 bg-[#475467] text-white text-sm font-medium pl-4 pr-3 py-4 rounded-lg shadow-lg min-w-[400px]">
+      <div className="flex items-center gap-3 bg-[#475467] text-white text-sm font-medium pl-4 pr-3 py-4 rounded-lg shadow-lg max-w-[calc(100vw-32px)] sm:min-w-[400px]">
         <LightningIcon />
         <span className="flex-1">{message}</span>
         <button onClick={onClose} className="shrink-0 text-white/70 hover:text-white transition-colors ml-2">

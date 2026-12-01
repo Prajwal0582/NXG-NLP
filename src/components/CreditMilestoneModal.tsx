@@ -15,11 +15,11 @@ export default function CreditMilestoneModal({ freePromptsTotal, credits = 30, o
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(29,41,57,0.6)]" onClick={onDismiss}>
       <div
-        className="w-[520px] overflow-hidden rounded-xl bg-white shadow-[0px_8px_8px_-4px_rgba(15,23,41,0.03),0px_20px_24px_-4px_rgba(15,23,41,0.08)] animate-fade-in"
+        className="w-[min(520px,calc(100vw-32px))] overflow-hidden rounded-xl bg-white shadow-[0px_8px_8px_-4px_rgba(15,23,41,0.03),0px_20px_24px_-4px_rgba(15,23,41,0.08)] animate-fade-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="h-2 bg-gradient-to-r from-[#8b5cf6] via-[#3b82f6] to-[#06b6d4]" />
-        <div className="flex flex-col items-center gap-8 px-10 py-8">
+        <div className="flex flex-col items-center gap-8 px-6 py-8 sm:px-10">
           <div className="flex w-full flex-col items-center gap-6 text-center">
             <span className="flex size-11 items-center justify-center rounded-[22px] bg-g-blue-100">
               <img src={aiIcon24} alt="" width={24} height={24} className="size-6" />
@@ -38,7 +38,7 @@ export default function CreditMilestoneModal({ freePromptsTotal, credits = 30, o
           <button
             type="button"
             onClick={onContinue}
-            className="w-[352px] rounded-lg border border-g-blue-600 bg-g-blue-600 px-5 py-3.5 text-[18px] font-medium leading-7 text-white transition-colors hover:bg-g-blue-700"
+            className="w-full max-w-[352px] rounded-lg border border-g-blue-600 bg-g-blue-600 px-5 py-3.5 text-[18px] font-medium leading-7 text-white transition-colors hover:bg-g-blue-700"
           >
             Continue with credits
           </button>

@@ -77,9 +77,17 @@ export default function OnboardingScreen({ onStart }: { onStart: (dataset: Activ
   const [dataset, setDataset] = useState<ActiveTab | null>(null);
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-white">
-      {/* Left: brand panel */}
-      <div className="relative h-full w-[640px] shrink-0 overflow-hidden bg-g-gray-800">
+    <div className="flex h-screen w-full flex-col overflow-hidden bg-white lg:flex-row">
+      {/* Tablet / mobile: the brand panel collapses to a dark top bar (Figma 02 · Tablet, Mobile) */}
+      <div className="flex h-16 shrink-0 items-center justify-center bg-g-gray-800 lg:hidden">
+        <div className="flex h-10 items-center gap-2">
+          <img src={dataAxleLogo} alt="Data Axle" width={40} height={40} className="size-10" />
+          <img src={salesgenieWordmark} alt="salesgenie" width={129} height={24} className="h-6 w-auto" />
+        </div>
+      </div>
+
+      {/* Desktop: brand panel */}
+      <div className="relative hidden h-full w-[640px] shrink-0 overflow-hidden bg-g-gray-800 lg:block">
         <img
           src={constellation}
           alt=""
@@ -112,9 +120,9 @@ export default function OnboardingScreen({ onStart }: { onStart: (dataset: Activ
       </div>
 
       {/* Right: welcome + database choice */}
-      <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto">
-        <div className="flex w-full flex-col items-center gap-8 px-12">
-          <div className="flex w-[661px] flex-col gap-2 text-center">
+      <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto sm:justify-center">
+        <div className="flex w-full flex-col items-center gap-8 px-5 py-10 sm:px-12">
+          <div className="flex w-full max-w-[661px] flex-col gap-2 text-center">
             <h1 className="text-[24px] font-semibold leading-8 text-[#0a111a]">Welcome to Salesgenie</h1>
             <p className="text-[16px] leading-6 text-g-gray-500">
               Find leads faster with the new Smart Search. Whether you sell to businesses or consumers, just describe who you want to
@@ -122,21 +130,21 @@ export default function OnboardingScreen({ onStart }: { onStart: (dataset: Activ
             </p>
           </div>
 
-          <div className="flex w-[661px] flex-col gap-4 rounded-xl border border-g-gray-200 bg-g-gray-50 px-6 py-5">
+          <div className="flex w-full max-w-[661px] flex-col gap-4 rounded-xl border border-g-gray-200 bg-g-gray-50 px-6 py-5">
             <Feature title="Just ask" desc="Describe who you want to reach. Skip the filters." isNew />
             <Feature title="Instant insights" desc="See how many leads match, what they look like, and where to go next." />
             <Feature title="20 free prompts" desc="Plenty to build, test, and refine your first lists." />
           </div>
 
-          <div className="flex flex-col items-center gap-8">
-            <div className="flex w-[661px] flex-col gap-4">
+          <div className="flex w-full flex-col items-center gap-8">
+            <div className="flex w-full max-w-[661px] flex-col gap-4">
               <div className="flex flex-col gap-1">
                 <p className="text-[16px] font-semibold leading-6 text-[#101828]">Choose your database</p>
                 <p className="text-[14px] leading-5 text-g-gray-600">
                   Pick where you want to start. You can switch anytime, and you’ll have full access to both.
                 </p>
               </div>
-              <div role="radiogroup" className="flex gap-4">
+              <div role="radiogroup" className="flex flex-col gap-4 sm:flex-row">
                 <DatabaseOption
                   title="Businesses"
                   desc="Companies, decision makers, and firmographics."

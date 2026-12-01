@@ -133,8 +133,8 @@ export function InlineAlert({
   onClose?: () => void;
 }) {
   return (
-    <div className="flex w-full items-center gap-1 rounded-lg border border-g-gray-500 bg-g-gray-700 p-4">
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+    <div className="relative flex w-full flex-col items-stretch gap-3 rounded-lg border border-g-gray-500 bg-g-gray-700 p-4 sm:flex-row sm:items-center sm:gap-1">
+      <div className={`flex min-w-0 flex-1 flex-col gap-1 ${onClose ? "pr-8 sm:pr-0" : ""}`}>
         <div className="flex items-start gap-2">
           <span className="pt-0.5">
             <InfoCircle />
@@ -145,7 +145,7 @@ export function InlineAlert({
       </div>
       {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
       {onClose && (
-        <button type="button" onClick={onClose} aria-label="Dismiss" className="ml-2 flex size-6 items-center justify-center text-white/80 hover:text-white">
+        <button type="button" onClick={onClose} aria-label="Dismiss" className="absolute right-3 top-3 flex size-6 items-center justify-center text-white/80 hover:text-white sm:static sm:ml-2">
           <svg viewBox="0 0 14 14" fill="none" className="size-3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
             <path d="M3 3l8 8M11 3l-8 8" />
           </svg>
@@ -213,7 +213,7 @@ export function RenameConversationModal({
   const save = () => name.trim() && onSave(name.trim());
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(29,41,57,0.6)] animate-fade-in">
-      <div className="flex w-[508px] flex-col gap-8 rounded-lg bg-white p-10 shadow-[0px_1px_1.5px_rgba(71,84,103,0.04),0px_5px_2.5px_rgba(71,84,103,0.03),0px_11px_3.5px_rgba(71,84,103,0.02),0px_19px_4px_rgba(71,84,103,0.01)]">
+      <div className="flex w-[min(508px,calc(100vw-32px))] flex-col gap-8 rounded-lg bg-white p-6 sm:p-10 shadow-[0px_1px_1.5px_rgba(71,84,103,0.04),0px_5px_2.5px_rgba(71,84,103,0.03),0px_11px_3.5px_rgba(71,84,103,0.02),0px_19px_4px_rgba(71,84,103,0.01)]">
         <div className="flex flex-col items-center gap-4 text-center">
           <span className="flex size-11 items-center justify-center rounded-3xl bg-g-blue-50 text-g-blue-600">
             <PenIcon className="size-6" />
@@ -233,7 +233,7 @@ export function RenameConversationModal({
           }}
           className="h-14 w-full rounded-lg border border-g-gray-300 bg-white px-3.5 text-[16px] leading-6 text-g-gray-800 outline-none focus:border-g-blue-600"
         />
-        <div className="flex gap-8">
+        <div className="flex gap-3 sm:gap-8">
           <button
             type="button"
             onClick={save}
@@ -272,17 +272,20 @@ export function ConversationHeader({
   return (
     <div className="flex w-full items-start gap-2 border-b border-g-gray-200 bg-white pb-4">
       <div className="flex min-w-0 flex-1 items-baseline gap-2">
-        <button type="button" onClick={onBack} aria-label="Back" className="flex size-5 shrink-0 items-center justify-center self-center text-g-gray-600 hover:text-g-gray-800">
+        <button type="button" onClick={onBack} aria-label="Back" className="mt-[5px] flex size-5 shrink-0 items-center justify-center self-start text-g-gray-600 hover:text-g-gray-800">
           <svg viewBox="0 0 20 20" fill="none" className="size-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M16.5 10h-13M8.5 4.5 3 10l5.5 5.5" />
           </svg>
         </button>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h1 className="truncate text-[20px] font-medium leading-[30px] text-g-gray-800">Smart Search</h1>
-          <button type="button" onClick={onRename} className="group relative flex w-fit max-w-full items-end gap-2 text-left">
-            <span className="text-[16px] font-normal leading-6 text-g-gray-500">{name}</span>
-            <span className="pb-1 text-g-gray-500 group-hover:text-g-gray-700">
-              <PenIcon />
+          <button type="button" onClick={onRename} className="group relative w-fit max-w-full text-left">
+            {/* Pen stays 8px after the last word when the name wraps (Figma 05 rules) */}
+            <span className="text-[16px] font-normal leading-6 text-g-gray-500">
+              {name}
+              <span className="ml-2 inline-block align-[-2px] text-g-gray-500 group-hover:text-g-gray-700">
+                <PenIcon />
+              </span>
             </span>
             {/* Tooltip (Figma 05 · 01): appears on hover */}
             <span className="pointer-events-none absolute left-full top-1/2 z-20 ml-2 hidden -translate-y-1/2 items-center group-hover:flex">
@@ -296,23 +299,23 @@ export function ConversationHeader({
         <button
           type="button"
           onClick={onNewSearch}
-          className="flex items-center gap-2 rounded-lg border border-g-gray-300 bg-white px-4 py-2.5 text-[14px] font-normal leading-5 text-g-gray-600 hover:bg-g-gray-50"
+          className="flex items-center gap-2 rounded-lg border border-g-gray-300 bg-white px-4 py-2.5 text-[14px] font-normal leading-5 text-g-gray-600 hover:bg-g-gray-50 max-sm:p-2"
         >
           <svg viewBox="0 0 20 20" fill="none" className="size-5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
             <path d="M10 4v12M4 10h12" />
           </svg>
-          New search
+          <span className="max-sm:sr-only">New search</span>
         </button>
         <button
           type="button"
           onClick={onHistory}
-          className="flex items-center gap-2 rounded-lg border border-g-gray-300 bg-white px-4 py-2.5 text-[14px] font-normal leading-5 text-g-gray-600 hover:bg-g-gray-50"
+          className="flex items-center gap-2 rounded-lg border border-g-gray-300 bg-white px-4 py-2.5 text-[14px] font-normal leading-5 text-g-gray-600 hover:bg-g-gray-50 max-sm:p-2"
         >
           <svg viewBox="0 0 20 20" fill="none" className="size-5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
             <circle cx="10" cy="10" r="7.5" />
             <path d="M10 6v4l2.75 1.75" />
           </svg>
-          History
+          <span className="max-sm:sr-only">History</span>
         </button>
       </div>
     </div>

@@ -73,7 +73,7 @@ export default function HistoryDrawer({ isFreemium, onClose, onSelectHistory, on
       <div className="flex-1 relative" />
 
       <div
-        className="relative bg-g-gray-100 w-[38%] min-w-[420px] max-w-[560px] h-full flex flex-col shadow-2xl animate-slide-in-right"
+        className="relative bg-g-gray-100 w-full sm:w-[420px] h-full flex flex-col shadow-2xl animate-slide-in-right"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-6 py-5 shrink-0 bg-g-white border-b border-g-gray-200">

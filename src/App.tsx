@@ -4,7 +4,7 @@ import type { View, UserScenario, ActiveTab, BillingPeriod, SelectedPlanId, List
 import { buildListPurchaseContext, resolveScenario } from "./data/searchScenarios";
 
 import Sidebar from "./components/Sidebar";
-import TopHeader from "./components/TopHeader";
+import TopHeader, { MenuButton } from "./components/TopHeader";
 import HistoryDrawer from "./components/HistoryDrawer";
 import FeedbackModal from "./components/FeedbackModal";
 import CreditConfirmModal from "./components/CreditConfirmModal";
@@ -124,6 +124,8 @@ export default function App() {
   const [saveDialogOption, setSaveDialogOption] = useState<"1" | "2">(() => readOption("sg-opt-save", "1") as "1" | "2");
   /** 02 Onboarding: "2" = welcome pop-up over Smart Search (default), "1" = full onboarding screen. */
   const [onboardingOption, setOnboardingOption] = useState<"1" | "2">(() => readOption("sg-opt-onboarding", "2") as "1" | "2");
+  /** Tablet / mobile navigation drawer. */
+  const [navOpen, setNavOpen] = useState(false);
   /** Last scenario opened from the floating Scenarios button. */
   const [fabCurrent, setFabCurrent] = useState<ScenarioJumpId | null>(null);
 
@@ -742,6 +744,25 @@ export default function App() {
     }
   }
 
+  function renderSidebar(inDrawer: boolean) {
+    const close = () => inDrawer && setNavOpen(false);
+    return (
+      <Sidebar
+        activeTab={activeTab}
+        onTabChange={(t) => { setActiveTab(t); close(); }}
+        currentView={view}
+        onNavigate={(v) => { handleNavigate(v); close(); }}
+        isSubscriber={!isFree}
+        subscriptionActivating={activating}
+        onPlans={() => { openPricing(); close(); }}
+        hasActiveChat={hasActiveSmartSearchConversation}
+        adminMode={view === "admin"}
+        onOpenSettings={() => { mcp.openSettings(mcp.isLive("F") ? "mcp" : "subscription"); close(); }}
+        settingsNew={mcp.preset === "F" && mcp.isLive("F")}
+      />
+    );
+  }
+
   const fabElement = (
     <ScenarioFab
         current={fabCurrent}
@@ -790,23 +811,24 @@ export default function App() {
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-white">
-      <Sidebar
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        currentView={view}
-        onNavigate={handleNavigate}
-        isSubscriber={!isFree}
-        subscriptionActivating={activating}
-        onPlans={() => openPricing()}
-        hasActiveChat={hasActiveSmartSearchConversation}
-        adminMode={view === "admin"}
-        onOpenSettings={() => mcp.openSettings(mcp.isLive("F") ? "mcp" : "subscription")}
-        settingsNew={mcp.preset === "F" && mcp.isLive("F")}
-      />
+      {/* Desktop: fixed sidebar. Tablet / mobile: slide-in drawer from the hamburger (read-me, responsive rules). */}
+      <div className="hidden h-full lg:flex">{renderSidebar(false)}</div>
+      {navOpen && (
+        <div className="fixed inset-0 z-[70] lg:hidden">
+          <div className="absolute inset-0 bg-[rgba(29,41,57,0.6)]" onClick={() => setNavOpen(false)} />
+          <div className="absolute inset-y-0 left-0 animate-slide-in-left">{renderSidebar(true)}</div>
+        </div>
+      )}
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Figma S1 checkout: left navigation, no top header */}
+        {/* Figma S1 checkout: left navigation, no top header (tablet / mobile still get the menu bar) */}
+        {(view === "admin" || view === "subscription-checkout") && (
+          <div className="flex h-16 shrink-0 items-center border-b border-g-gray-200 bg-white px-4 lg:hidden">
+            <MenuButton onClick={() => setNavOpen(true)} />
+          </div>
+        )}
         {view !== "admin" && view !== "subscription-checkout" && <TopHeader
+          onMenu={() => setNavOpen(true)}
           scenario={scenario}
           onScenarioChange={handleScenarioChange}
           promptsRemaining={promptsRemaining}

@@ -18,6 +18,19 @@ interface TopHeaderProps {
   onCreditEducationDone?: () => void;
   /** Hide the MCP bell spotlight while a sheet/modal is open or on flows it must not interrupt. */
   suppressSpotlight?: boolean;
+  /** Tablet / mobile: open the navigation drawer. */
+  onMenu?: () => void;
+}
+
+/** Hamburger (Material menu, 24px) shown below desktop width. */
+export function MenuButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-label="Open menu" className="flex size-8 items-center justify-center text-[#1d2939] lg:hidden">
+      <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
+        <path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z" fill="currentColor" />
+      </svg>
+    </button>
+  );
 }
 
 function LightningIcon({ className = "size-3", fill = "#008dc3" }: { className?: string; fill?: string }) {
@@ -80,6 +93,7 @@ export default function TopHeader({
   creditEducationOpen = false,
   onCreditEducationDone,
   suppressSpotlight = false,
+  onMenu,
 }: TopHeaderProps) {
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [pillOpen, setPillOpen] = useState(false);
@@ -112,7 +126,8 @@ export default function TopHeader({
   }, [showPromptAllowance]);
 
   return (
-    <header className="bg-g-white h-16 flex items-center px-6 shrink-0 border-b border-g-gray-200 relative z-30">
+    <header className="bg-g-white h-16 flex items-center px-4 sm:px-6 shrink-0 border-b border-g-gray-200 relative z-30">
+      {onMenu && <MenuButton onClick={onMenu} />}
       <div className="flex-1" />
 
       {/* Free-prompt allowance only. Hidden after prompts are used (incl. credit users). */}
@@ -136,7 +151,7 @@ export default function TopHeader({
         </button>
 
         {pillOpen && (
-          <div className="absolute right-0 top-full mt-2 flex w-[358px] flex-col rounded-xl border border-g-gray-200 bg-g-white p-4 shadow-[0px_2px_2px_rgba(16,24,40,0.06),0px_4px_4px_rgba(16,24,40,0.1)] z-50 animate-fade-in">
+          <div className="absolute right-0 top-full mt-2 flex w-[min(358px,calc(100vw-32px))] flex-col rounded-xl border border-g-gray-200 bg-g-white p-4 shadow-[0px_2px_2px_rgba(16,24,40,0.06),0px_4px_4px_rgba(16,24,40,0.1)] z-50 animate-fade-in">
             {/* Figma "Popover / Smart Search prompts" (1417:14644) */}
             <div className="flex items-center justify-between pb-2">
               <p className="text-[14px] font-semibold leading-5 text-g-gray-800">Smart Search prompts</p>

@@ -139,9 +139,10 @@ export default function LeadTable({
       )}
 
       <div className="border border-[#eaecf0] rounded-xl overflow-hidden">
-        <div className="grid grid-cols-3 bg-[#f9fafb] border-b border-[#eaecf0]">
-          {["Business Information", "Business Details", "Contacts"].map((h) => (
-            <div key={h} className="flex items-center gap-1.5 px-4 py-2.5">
+        {/* Mobile stacks each row (business, details, contact) under one header (read-me, responsive rules) */}
+        <div className="grid grid-cols-1 bg-[#f9fafb] border-b border-[#eaecf0] sm:grid-cols-3">
+          {["Business Information", "Business Details", "Contacts"].map((h, hi) => (
+            <div key={h} className={`items-center gap-1.5 px-4 py-2.5 ${hi === 0 ? "flex" : "hidden sm:flex"}`}>
               <span className="text-xs font-medium text-[#475467]">{h}</span>
               <SortIcon />
             </div>
@@ -151,7 +152,7 @@ export default function LeadTable({
         {rows.map((lead, i) => (
           <div key={`${lead.name}-${start + i}`}>
             <div
-              className="grid grid-cols-3 border-b border-[#eaecf0] last:border-b-0 hover:bg-[#f9fafb] cursor-pointer transition-colors"
+              className="grid grid-cols-1 border-b border-[#eaecf0] last:border-b-0 hover:bg-[#f9fafb] cursor-pointer transition-colors sm:grid-cols-3"
               onClick={() => setExpandedRow(expandedRow === i ? null : i)}
             >
               <div className="px-4 py-3.5">
@@ -174,7 +175,7 @@ export default function LeadTable({
                 </div>
               </div>
 
-              <div className="px-4 py-3.5 border-x border-[#eaecf0]">
+              <div className="px-4 py-1 sm:py-3.5 sm:border-x sm:border-[#eaecf0]">
                 <div className="text-xs text-[#475467] space-y-1.5">
                   <div className="flex items-start gap-1.5">
                     <svg viewBox="0 0 12 12" fill="none" className="size-3 text-[#98a2b3] mt-0.5 shrink-0" stroke="currentColor" strokeWidth="1.2">
@@ -237,7 +238,7 @@ export default function LeadTable({
 
             {expandedRow === i && !isFreemium && (
               <div className="px-6 py-4 bg-[#f9fafb] border-b border-[#eaecf0] animate-fade-in">
-                <div className="grid grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6">
                   <div>
                     <p className="text-xs font-medium text-[#475467] mb-2">Company details</p>
                     <div className="space-y-1 text-xs text-[#344054]">

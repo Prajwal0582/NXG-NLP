@@ -15,6 +15,7 @@ import {
 } from "../data/searchScenarios";
 import illustrationAccuracyOrange from "../assets/illustration_accuracy_orange.png";
 import SmartSearchInput from "../components/SmartSearchInput";
+import { useIsMobile } from "../hooks/useMedia";
 import {
   ProcessingBlock,
   SmartSearchLabel,
@@ -182,6 +183,9 @@ function DenseBarChart({
 }) {
   const [hovered, setHovered] = useState<number | null>(null);
   const showGrid = true;
+  // Mobile: narrower label column (labels truncate) and no y-axis title (read-me, responsive rules).
+  const isMobile = useIsMobile();
+  if (isMobile) labelWidth = Math.min(labelWidth, 92);
 
   const displayRows = [...rows].sort((a, b) => b.value - a.value);
   const max = Math.max(...rows.map(r => r.value));
@@ -192,7 +196,7 @@ function DenseBarChart({
   const insetStyle = { left: labelWidth + GAP_X, right: VALUE_W + GAP_X } as const;
 
   return (
-    <div className="bg-white border border-[#eaecf0] rounded-xl p-5 shadow-sm">
+    <div className="bg-white border border-[#eaecf0] rounded-xl p-4 sm:p-5 shadow-sm">
       {/* Title only — no per-chart action icons (Figma read-me, global rules) */}
       <div className="mb-5">
         <h4 className="text-sm font-semibold text-[#1d2939]">{title}</h4>
@@ -200,9 +204,11 @@ function DenseBarChart({
 
       {/* Plot area with rotated y-axis title */}
       <div className="flex">
-        <div className="flex items-center justify-center shrink-0 pr-1.5">
-          <span className="text-[11px] font-semibold text-[#667085] [writing-mode:vertical-rl] rotate-180">{yTitle}</span>
-        </div>
+        {!isMobile && (
+          <div className="flex items-center justify-center shrink-0 pr-1.5">
+            <span className="text-[11px] font-semibold text-[#667085] [writing-mode:vertical-rl] rotate-180">{yTitle}</span>
+          </div>
+        )}
 
         <div className="flex-1 min-w-0">
           <div className="relative grid items-center gap-x-3" style={{ gridTemplateColumns: `${labelWidth}px 1fr ${VALUE_W}px` }}>
@@ -335,7 +341,7 @@ function buildConic(segs: DonutSeg[]) {
 
 function DonutChart({ segments, centerLabel, title = "Employee-size mix" }: { segments: DonutSeg[]; centerLabel: string; title?: string }) {
   return (
-    <div className="bg-white border border-[#eaecf0] rounded-xl p-5 shadow-sm">
+    <div className="bg-white border border-[#eaecf0] rounded-xl p-4 sm:p-5 shadow-sm">
       <p className="text-xs font-semibold text-[#475467] uppercase tracking-wide mb-4">{title}</p>
       <div className="flex items-center gap-8">
         <div className="relative size-24 shrink-0">
@@ -483,7 +489,7 @@ function ActionBanner({ totalLeads, onSave, onPurchaseList }: {
   onPurchaseList: (resultCount: number) => void;
 }) {
   return (
-    <div className="flex items-center justify-between bg-[#f8f9fb] border border-[#e4e7ec] rounded-xl px-4 py-3.5 mb-4">
+    <div className="flex flex-col gap-3 bg-[#f8f9fb] border border-[#e4e7ec] rounded-xl px-4 py-3.5 mb-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h4 className="text-sm font-semibold text-[#1d2939]">Save Lead List</h4>
         <p className="text-xs text-[#667085] mt-0.5">{totalLeads.toLocaleString()} qualified leads ready to export or launch a campaign</p>
@@ -526,7 +532,7 @@ function FeedbackModal({ onClose, onSubmit }: { onClose: () => void; onSubmit: (
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 animate-fade-in">
-      <div className="relative w-[480px] bg-white rounded-2xl shadow-[0px_20px_24px_-4px_rgba(16,24,40,0.08),0px_8px_8px_-4px_rgba(16,24,40,0.03)] p-8">
+      <div className="relative w-[min(480px,calc(100vw-32px))] bg-white rounded-2xl shadow-[0px_20px_24px_-4px_rgba(16,24,40,0.08),0px_8px_8px_-4px_rgba(16,24,40,0.03)] p-8">
         {/* Close button */}
         <button onClick={onClose} className="absolute top-4 right-4 p-1 text-[#98a2b3] hover:text-[#475467] transition-colors">
           <svg viewBox="0 0 16 16" fill="none" className="size-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
@@ -1161,7 +1167,7 @@ export default function ResultsView({
   return (
     <div className="flex h-full flex-col bg-white">
       {/* ── Page header stays put; the conversation scrolls under it (Figma 4.2 / 02) ── */}
-      <div className="shrink-0 px-6 pt-6">
+      <div className="shrink-0 px-4 pt-4 sm:px-6 sm:pt-6">
         <ConversationHeader
           name={conversationName}
           onBack={onBack}
@@ -1171,7 +1177,7 @@ export default function ResultsView({
         />
       </div>
       <div ref={scrollRef} className="flex-1 overflow-y-auto overflow-x-hidden">
-        <div className="flex flex-col items-center px-6 pb-6 pt-8">
+        <div className="flex flex-col items-center px-4 pb-6 pt-6 sm:px-6 sm:pt-8">
           <div className="w-full max-w-[1061px]">
             {returning && <ReturningSkeleton />}
             {!returning && turns.map((turn, i) => {
@@ -1226,7 +1232,7 @@ export default function ResultsView({
 
       {/* ── Sticky input area (alerts + Smart Search input) ─────────────────── */}
       <div className="relative shrink-0 border-t border-g-gray-200 bg-white pb-2.5 pt-4 shadow-[0px_-4px_10px_rgba(0,0,0,0.07)]">
-        <div className="mx-auto flex w-full max-w-[1061px] flex-col gap-2.5 px-4">
+        <div className="mx-auto flex w-full max-w-[1061px] flex-col gap-2.5 px-4 sm:px-6">
           {/* 4.3 · Low balance (credits) */}
           {isLowCredit && !isCreditExhausted && !lowBalanceDismissed && (
             <InlineAlert

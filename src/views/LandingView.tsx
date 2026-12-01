@@ -4,6 +4,8 @@ import { SUGGESTED_PROMPTS } from "../data/searchScenarios";
 import { McpSavedListsBanner } from "../components/mcp/McpSurfaces";
 import SmartSearchInput from "../components/SmartSearchInput";
 import AiIcon from "../components/AiIcon";
+import { InputFootnote } from "../components/SmartSearchParts";
+import { useIsMobile } from "../hooks/useMedia";
 
 interface LandingViewProps {
   scenario: UserScenario;
@@ -72,19 +74,88 @@ export default function LandingView({
     onSubmit(input.trim());
   }
 
+  const isMobile = useIsMobile();
+  const chipButton = (chip: string, truncate = false) => (
+    <button
+      key={chip}
+      type="button"
+      onClick={() => handleSuggestedPromptClick(chip)}
+      className={`flex h-7 items-center gap-1.5 rounded-2xl bg-[#f0f5ff] px-3 text-[12px] font-normal leading-[18px] text-g-gray-600 transition-colors hover:bg-[#e6effe] ${
+        truncate ? "min-w-0 max-w-full" : "whitespace-nowrap"
+      }`}
+    >
+      <AiIcon size={14} />
+      <span className={truncate ? "truncate" : ""}>{chip}</span>
+    </button>
+  );
+  const greeting = (
+    <p
+      className="bg-clip-text text-[24px] font-semibold leading-8 text-transparent"
+      style={{ backgroundImage: "linear-gradient(117deg, #EF45E3 1%, #0157C1 30%, #0157C1 70%, #21C4C2 99%)" }}
+    >
+      Hey Jason,
+    </p>
+  );
+  const historyButton = (
+    <button
+      type="button"
+      onClick={onHistory}
+      className="flex items-center gap-2 rounded-md border border-g-gray-300 bg-white px-3 py-1.5 text-[14px] font-normal leading-5 text-g-gray-600 transition-colors hover:bg-g-gray-50"
+    >
+      <ClockIcon />
+      History
+    </button>
+  );
+  const manualButton = (
+    <button
+      type="button"
+      onClick={onManualSearch}
+      className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-g-gray-300 bg-white px-3 py-1.5 text-[14px] font-medium leading-5 text-g-gray-600 transition-colors hover:bg-g-gray-50"
+    >
+      <ManualSearchIcon />
+      Manual Search
+    </button>
+  );
+
+  // Mobile 375: chat-first — Manual Search + History top-right, greeting + intro + chips, input docked (read-me).
+  if (isMobile) {
+    return (
+      <div className="flex h-full flex-col overflow-hidden bg-g-gray-50">
+        <div className="flex shrink-0 justify-end gap-2 px-4 pt-4">
+          {manualButton}
+          {historyButton}
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col justify-center overflow-y-auto px-4 py-6">
+          <div className="flex flex-col gap-3">
+            {greeting}
+            <h1 className="text-[24px] font-semibold leading-8 text-g-gray-800">Who are you looking for today?</h1>
+            <p className="text-[14px] leading-5 text-g-gray-800">
+              Describe the businesses or consumers you want to reach, and we’ll build your list.{" "}
+              <span className="inline-block rounded-2xl bg-g-blue-100 px-2 py-0.5 align-middle text-[12px] font-semibold leading-[18px] text-g-blue-700">New</span>
+            </p>
+            <div className="mt-1 flex flex-col items-start gap-2">{CHIPS.map((c) => chipButton(c, true))}</div>
+          </div>
+        </div>
+        <div className="shrink-0 border-t border-g-gray-200 bg-white px-4 pb-2.5 pt-4 shadow-[0px_-4px_10px_rgba(0,0,0,0.07)]">
+          <div className="flex flex-col gap-2.5">
+            <SmartSearchInput
+              ref={inputRef}
+              value={input}
+              onChange={setInput}
+              onSend={handleSend}
+              placeholder="Try “dentists in Columbus with $2M+ in revenue”"
+            />
+            <InputFootnote />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-full flex-col overflow-hidden bg-g-gray-50">
       {/* History — top-right of the content area (Figma 3.1 / 02) */}
-      <div className="flex shrink-0 justify-end px-6 pt-[21px]">
-        <button
-          type="button"
-          onClick={onHistory}
-          className="flex items-center gap-2 rounded-md border border-g-gray-300 bg-white px-3 py-1.5 text-[14px] font-normal leading-5 text-g-gray-600 transition-colors hover:bg-g-gray-50"
-        >
-          <ClockIcon />
-          History
-        </button>
-      </div>
+      <div className="flex shrink-0 justify-end px-6 pt-[21px]">{historyButton}</div>
 
       {/* C · MCP connector banner on the NLP search home (MCP awareness concepts only) */}
       <div className="shrink-0 px-6 pt-4 empty:hidden">
@@ -94,12 +165,7 @@ export default function LandingView({
       <div className="flex flex-1 flex-col items-center justify-center px-6 pb-24">
         <div className="flex w-full max-w-[1061px] flex-col items-center gap-6">
           <div className="flex flex-col items-center gap-[11px] text-center font-semibold leading-8">
-            <p
-              className="bg-clip-text text-[24px] text-transparent"
-              style={{ backgroundImage: "linear-gradient(117deg, #EF45E3 1%, #0157C1 30%, #0157C1 70%, #21C4C2 99%)" }}
-            >
-              Hey Jason,
-            </p>
+            {greeting}
             <h1 className="text-[32px] text-g-gray-800">Who are you looking for today?</h1>
           </div>
 
@@ -112,14 +178,7 @@ export default function LandingView({
                 </p>
                 <span className="shrink-0 rounded-2xl bg-g-blue-100 px-2 py-0.5 text-[12px] font-semibold leading-[18px] text-g-blue-700">New</span>
               </div>
-              <button
-                type="button"
-                onClick={onManualSearch}
-                className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-g-gray-300 bg-white px-3 py-1.5 text-[14px] font-medium leading-5 text-g-gray-600 transition-colors hover:bg-g-gray-50"
-              >
-                <ManualSearchIcon />
-                Manual Search
-              </button>
+              {manualButton}
             </div>
 
             <div className="flex flex-col gap-6">
@@ -135,17 +194,7 @@ export default function LandingView({
               <div className="flex flex-col gap-3">
                 {[CHIPS.slice(0, 2), CHIPS.slice(2, 4)].map((row, r) => (
                   <div key={r} className="flex flex-wrap justify-center gap-2.5">
-                    {row.map((chip) => (
-                      <button
-                        key={chip}
-                        type="button"
-                        onClick={() => handleSuggestedPromptClick(chip)}
-                        className="flex h-7 items-center gap-1.5 whitespace-nowrap rounded-2xl bg-[#f0f5ff] px-3 text-[12px] font-normal leading-[18px] text-g-gray-600 transition-colors hover:bg-[#e6effe]"
-                      >
-                        <AiIcon size={14} />
-                        {chip}
-                      </button>
-                    ))}
+                    {row.map((chip) => chipButton(chip))}
                   </div>
                 ))}
               </div>

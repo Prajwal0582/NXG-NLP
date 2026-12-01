@@ -92,7 +92,7 @@ export default function SaveListModal({
       <div className="absolute inset-0 bg-[rgba(29,41,57,0.6)]" onClick={onCancel} />
       {option === "1" ? (
         /* Option 1 · Compact (Figma 3.3 / 01, 1417:22334) */
-        <div className="relative flex w-[464px] flex-col gap-8 rounded-lg bg-white p-10 shadow-[0px_1px_1.5px_rgba(71,84,103,0.04),0px_5px_2.5px_rgba(71,84,103,0.03),0px_11px_3.5px_rgba(71,84,103,0.02),0px_19px_4px_rgba(71,84,103,0.01)]">
+        <div className="relative flex w-[min(464px,calc(100vw-32px))] flex-col gap-8 rounded-lg bg-white p-6 sm:p-10 shadow-[0px_1px_1.5px_rgba(71,84,103,0.04),0px_5px_2.5px_rgba(71,84,103,0.03),0px_11px_3.5px_rgba(71,84,103,0.02),0px_19px_4px_rgba(71,84,103,0.01)]">
           <div className="flex flex-col items-center gap-4">
             <span className="flex h-11 items-center justify-center rounded-[22px] bg-g-blue-100 px-3 py-2">
               <SaveIcon />
@@ -122,7 +122,7 @@ export default function SaveListModal({
         </div>
       ) : (
         /* Option 2 · Save to My Lists (Figma 3.3 / 02, 1417:24091) */
-        <div className="relative flex w-[464px] flex-col gap-6 rounded-lg bg-white p-10 shadow-[0px_11px_7px_rgba(71,84,103,0.02),0px_5px_5px_rgba(71,84,103,0.03),0px_1px_3px_rgba(71,84,103,0.04)]">
+        <div className="relative flex w-[min(464px,calc(100vw-32px))] flex-col gap-6 rounded-lg bg-white p-6 sm:p-10 shadow-[0px_11px_7px_rgba(71,84,103,0.02),0px_5px_5px_rgba(71,84,103,0.03),0px_1px_3px_rgba(71,84,103,0.04)]">
           <div className="flex flex-col items-center gap-4 text-center">
             <span className="flex h-10 items-center justify-center rounded-[20px] bg-g-blue-100 px-3 py-2">
               <SaveIcon size={16} />
