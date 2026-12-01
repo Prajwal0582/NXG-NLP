@@ -100,7 +100,7 @@ export const SCENARIO_GROUPS: ScenarioGroup[] = [
       { id: "pricing-s4b", code: "S4B", label: "Activating — Saved list → Buy List", hint: "Subscription activating, saved list", ready: true },
       { id: "pricing-s4c", code: "S4C", label: "Activating — Export configuration", hint: "Subscription activating, export", ready: true },
       { id: "pricing-s5", code: "S5", label: "Back / change plan from checkout", hint: "Pro annual checkout from a saved list", ready: true },
-      { id: "pricing-s6", code: "S6", label: "Settings › Subscription → Upgrade account", hint: "Pricing inside the Settings drawer", ready: false },
+      { id: "pricing-s6", code: "S6", label: "Settings › Subscription → Upgrade account", hint: "Free account in Settings; Upgrade account opens Pricing in the drawer", ready: true },
     ],
   },
 ];

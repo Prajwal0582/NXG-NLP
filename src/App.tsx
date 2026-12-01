@@ -136,7 +136,7 @@ export default function App() {
   /** Pricing sheet open over the current view. */
   const [pricingOpen, setPricingOpen] = useState(pricingLink);
   /** Where checkout's back arrow goes, and whether it reopens the pricing sheet. */
-  const [checkoutOrigin, setCheckoutOrigin] = useState<{ view: View; fromPricing: boolean }>({ view: "landing", fromPricing: false });
+  const [checkoutOrigin, setCheckoutOrigin] = useState<{ view: View; fromPricing: boolean; fromSettings?: boolean }>({ view: "landing", fromPricing: false });
   /** "Build my list" on Buy list → Search for leads; See options then recommends Buy list. */
   const [buildListIntent, setBuildListIntent] = useState(false);
   const [manualSearchKey, setManualSearchKey] = useState(0);
@@ -172,10 +172,23 @@ export default function App() {
     setView("purchase");
   }
 
+  /**
+   * S5 · 4a: ← Back returns to where Pricing was opened and the drawer stays closed.
+   * S6 · 4: a checkout started from Settings › Upgrade account reopens that drawer on Pricing.
+   */
   function backFromCheckout() {
     setView(checkoutOrigin.view);
-    if (checkoutOrigin.fromPricing) setPricingOpen(true);
+    if (checkoutOrigin.fromSettings) mcp.openSettings("upgrade");
+    else if (checkoutOrigin.fromPricing && checkoutOrigin.view === "purchase") setPricingOpen(true);
   }
+
+  /** S5 · 5: switching plan from the pricing drawer over checkout reloads the checkout (skeletons). */
+  const [checkoutReloading, setCheckoutReloading] = useState(false);
+  useEffect(() => {
+    if (!checkoutReloading) return;
+    const t = setTimeout(() => setCheckoutReloading(false), 1200);
+    return () => clearTimeout(t);
+  }, [checkoutReloading]);
 
   function openExport(listName: string, records: number, returnTo: View) {
     setExportTarget({ listName, records, returnTo });
@@ -388,6 +401,11 @@ export default function App() {
         setLastSearch(SAMPLE_SEARCH);
         if (id === "pricing-s4a") setView("manual-search");
         else openExport(SAMPLE_SEARCH.term, SAMPLE_SEARCH_RECORDS, "manual-search");
+        return;
+      case "pricing-s6":
+        setupAccount("freemium-20", 19);
+        setView("saved-lists");
+        mcp.openSettings("subscription");
         return;
       case "pricing-s3b":
       case "pricing-s4b":
@@ -688,6 +706,7 @@ export default function App() {
           <SubscriptionCheckoutView
             planId={selectedPlan}
             billing={selectedBilling}
+            loading={checkoutReloading}
             onBack={backFromCheckout}
             onComplete={({ billing, monthlyCredits }) => {
               setView(checkoutOrigin.view);
@@ -781,7 +800,7 @@ export default function App() {
         onPlans={() => openPricing()}
         hasActiveChat={hasActiveSmartSearchConversation}
         adminMode={view === "admin"}
-        onOpenSettings={() => mcp.openSettings(mcp.isLive("F") ? "mcp" : "general")}
+        onOpenSettings={() => mcp.openSettings(mcp.isLive("F") ? "mcp" : "subscription")}
         settingsNew={mcp.preset === "F" && mcp.isLive("F")}
       />
 
@@ -923,10 +942,17 @@ export default function App() {
             <PlansView
               purchaseContext={listPurchaseContext}
               onBack={close}
+              inCheckoutPlan={view === "subscription-checkout" ? selectedPlan : null}
+              onContinueCheckout={close}
               onSelectPlan={(planId, billing) => {
                 setSelectedPlan(planId);
                 setSelectedBilling(billing);
-                setCheckoutOrigin({ view, fromPricing: true });
+                if (view === "subscription-checkout") {
+                  // Already in checkout: keep where it started, reload for the new plan.
+                  setCheckoutReloading(true);
+                } else {
+                  setCheckoutOrigin({ view, fromPricing: true });
+                }
                 setPricingOpen(false);
                 setView("subscription-checkout");
               }}
@@ -959,7 +985,37 @@ export default function App() {
       )}
 
       {/* ── MCP connector awareness ── */}
-      {mcp.settingsOpen && <SettingsSheet />}
+      {mcp.settingsOpen && (
+        <SettingsSheet
+          renderUpgrade={(closeDrawer) => (
+            /* S6 / 02 — Pricing inside the same Settings drawer */
+            <PlansView
+              purchaseContext={null}
+              onBack={closeDrawer}
+              onSelectPlan={(planId, billing) => {
+                setSelectedPlan(planId);
+                setSelectedBilling(billing);
+                setCheckoutOrigin({ view, fromPricing: true, fromSettings: true });
+                mcp.closeSettings();
+                setView("subscription-checkout");
+              }}
+              onSearchLeads={() => {
+                mcp.closeSettings();
+                setListPurchaseContext(null);
+                setLastSearch(null);
+                setBuildListIntent(true);
+                setManualSearchKey((k) => k + 1);
+                setView("manual-search");
+              }}
+              hideOptionSwitcher
+              salesConfirmInline
+              scrollHint
+              fixedOption="b3"
+              fixedGroupStyle="sections"
+            />
+          )}
+        />
+      )}
       {exportToast && <ExportStartedToast {...exportToast} onClose={() => setExportToast(null)} />}
       <McpWhatsNewCard suppressed={!awarenessCalm} />
       {fabElement}

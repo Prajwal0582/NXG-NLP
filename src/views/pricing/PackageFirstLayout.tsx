@@ -46,6 +46,10 @@ export interface PackageFirstLayoutProps extends PricingLayoutProps {
   onRequestCall?: () => void;
   /** Sales request already sent (inline confirmation mode) — links/buttons show "Request sent". */
   salesRequested?: boolean;
+  /** S5 · 4b: the plan already in checkout — badge "IN CHECKOUT", CTA "Continue checkout →". */
+  inCheckoutPlan?: PlanId | null;
+  /** S2 · 03a: Buy list is fetching the list's lead count and price. */
+  buyListLoading?: boolean;
 }
 
 /** Shared light gray header surface — same shade on every package card. */
@@ -387,7 +391,7 @@ function PlanFeatureChecklist({
   );
 }
 
-function PlanBadge({ label }: { label: "MOST POPULAR" | "RECOMMENDED" }) {
+function PlanBadge({ label }: { label: "MOST POPULAR" | "RECOMMENDED" | "IN CHECKOUT" }) {
   return (
     <span className="pointer-events-none absolute left-6 top-0 z-[2] -translate-y-1/2 inline-flex h-6 items-center rounded px-2 text-xs font-medium leading-[18px] uppercase tracking-wide bg-[#00729F] text-white whitespace-nowrap">
       {label}
@@ -1097,6 +1101,8 @@ export function PackageFirstLayout(props: PackageFirstLayoutProps) {
     onRequestCall = onTalkToSales,
     salesRequested = false,
     groupStyle = "panels",
+    inCheckoutPlan = null,
+    buyListLoading = false,
   } = props;
 
   const value = creditValue(billing);
@@ -1362,8 +1368,10 @@ export function PackageFirstLayout(props: PackageFirstLayoutProps) {
             const pricing = billing === "monthly" ? plan.monthly : plan.annual;
             const isSelected = selectedPlan === plan.id;
             // Pro always carries MOST POPULAR; a recommended plan (goal / Buy list flows) adds RECOMMENDED on its own card.
-            const showBadge = plan.id === "pro" || plan.id === badgePlanId;
-            const badgeLabel = plan.id === "pro" ? "MOST POPULAR" : activeBadgeLabel;
+            const inCheckout = inCheckoutPlan === plan.id;
+            const showBadge = inCheckout || plan.id === "pro" || plan.id === badgePlanId;
+            // "IN CHECKOUT" replaces MOST POPULAR on the plan already in checkout (S5 · 4b).
+            const badgeLabel = inCheckout ? "IN CHECKOUT" : plan.id === "pro" ? "MOST POPULAR" : activeBadgeLabel;
             const summary = PACKAGE_SUMMARIES[planId];
             const fullPlan = PLANS.find((p) => p.id === plan.id)!;
 
@@ -1483,7 +1491,7 @@ export function PackageFirstLayout(props: PackageFirstLayoutProps) {
                         : "bg-white border border-[#008DC3] text-[#008DC3] hover:bg-[#F0F9FF]"
                     }`}
                   >
-                    {plan.cta}
+                    {inCheckout ? "Continue checkout →" : plan.cta}
                   </button>
                 </div>
 
@@ -1576,7 +1584,17 @@ export function PackageFirstLayout(props: PackageFirstLayoutProps) {
 
             <div className={`${compact ? "px-4 py-3" : "p-4"} self-start w-full`}>
               <div className="flex flex-col">
-                {!/\d/.test(buyListPriceDisplay) ? (
+                {buyListLoading ? (
+                  /* S2 · 03a — fetching the saved list's lead count and price */
+                  <div className="flex flex-col gap-2" aria-live="polite">
+                    <div className="h-9 w-[124px] animate-pulse rounded-lg bg-[#EAECF0]" />
+                    <div className="h-3 w-[170px] animate-pulse rounded-full bg-[#EAECF0]" />
+                    <p className="mt-1 flex items-center gap-1.5 text-xs leading-[18px] text-[#667085]">
+                      <span className="size-3.5 animate-spin rounded-full border-2 border-[#B9D9EC] border-t-[#008DC3]" aria-hidden />
+                      Fetching the latest lead count and price...
+                    </p>
+                  </div>
+                ) : !/\d/.test(buyListPriceDisplay) ? (
                   <p className="font-semibold text-[#1D2939] text-[36px] leading-[44px] tracking-[-0.72px]">
                     {buyListPriceDisplay}
                   </p>
@@ -1586,11 +1604,13 @@ export function PackageFirstLayout(props: PackageFirstLayoutProps) {
                     <span className="text-[36px] leading-[44px]">{buyListPriceDisplay}</span>
                   </p>
                 )}
-                <div className={`text-[#0D7867] ${compact ? "mt-1 text-xs leading-[18px]" : "mt-4 text-sm leading-5"}`}>
-                  {buyListSupportLines.map((line) => (
-                    <p key={line}>{line}</p>
-                  ))}
-                </div>
+                {!buyListLoading && (
+                  <div className={`text-[#0D7867] ${compact ? "mt-1 text-xs leading-[18px]" : "mt-4 text-sm leading-5"}`}>
+                    {buyListSupportLines.map((line) => (
+                      <p key={line}>{line}</p>
+                    ))}
+                  </div>
+                )}
                 {option === "b3" && (
                   <CreditSummary
                     icon={faCartShopping}
@@ -1609,10 +1629,13 @@ export function PackageFirstLayout(props: PackageFirstLayoutProps) {
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onCta("buy-list");
+                  if (!buyListLoading) onCta("buy-list");
                 }}
+                disabled={buyListLoading}
                 className={`w-full h-10 box-border rounded-lg text-sm font-medium leading-5 transition-colors ${
-                  buySelected
+                  buyListLoading
+                    ? "cursor-not-allowed bg-white border border-[#EAECF0] text-[#D0D5DD]"
+                    : buySelected
                     ? "bg-[#008DC3] border border-[#008DC3] text-white hover:bg-[#00729F]"
                     : "bg-white border border-[#008DC3] text-[#008DC3] hover:bg-[#F0F9FF]"
                 }`}

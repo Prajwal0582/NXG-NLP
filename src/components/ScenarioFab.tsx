@@ -61,7 +61,7 @@ export default function ScenarioFab({ current, onJump, designOptions }: Scenario
   }
 
   return (
-    <div ref={panelRef} className="fixed bottom-4 right-4 z-[80] flex flex-col items-end gap-3">
+    <div ref={panelRef} className="fixed bottom-4 right-4 z-[95] flex flex-col items-end gap-3">
       {open && (
         <div
           role="dialog"

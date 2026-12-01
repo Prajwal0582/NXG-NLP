@@ -30,6 +30,9 @@ interface PlansViewProps {
   /** Lock the design (the app always shows the approved B3 sections layout) instead of reading ?option / ?groups. */
   fixedOption?: PricingOption;
   fixedGroupStyle?: GroupStyle;
+  /** S5 · 4b: pricing opened from a checkout — that plan is tagged "IN CHECKOUT". */
+  inCheckoutPlan?: PlanId | null;
+  onContinueCheckout?: () => void;
 }
 
 function readOptionParam(): PricingOption {
@@ -124,8 +127,17 @@ export default function PlansView({
   scrollHint = false,
   fixedOption,
   fixedGroupStyle,
+  inCheckoutPlan = null,
+  onContinueCheckout,
 }: PlansViewProps) {
   const isPurchaseMode = Boolean(purchaseContext);
+  // S2 · 03a: a saved list's lead count and price are fetched when Pricing opens.
+  const [buyListLoading, setBuyListLoading] = useState(purchaseContext?.source === "saved-list");
+  useEffect(() => {
+    if (!buyListLoading) return;
+    const t = setTimeout(() => setBuyListLoading(false), 1500);
+    return () => clearTimeout(t);
+  }, [buyListLoading]);
   const recommendsList = isPurchaseMode && purchaseContext?.recommendBuyList !== false;
   const contextDefaultPlan: PlanId = recommendsList ? "buy-list" : "pro";
   const contextDefaultGoal: GoalId | null = recommendsList ? "list" : null;
@@ -135,7 +147,7 @@ export default function PlansView({
     new URLSearchParams(window.location.search).get("billing") === "monthly" ? "monthly" : "annual",
   );
   const [goal, setGoal] = useState<GoalId | null>(contextDefaultGoal);
-  const [selectedPlan, setSelectedPlan] = useState<PlanId>(contextDefaultPlan);
+  const [selectedPlan, setSelectedPlan] = useState<PlanId>(inCheckoutPlan ?? contextDefaultPlan);
   const [option, setOption] = useState<PricingOption>(() => fixedOption ?? readOptionParam());
   const [salesTopic, setSalesTopic] = useState<"seats" | "general" | null>(null);
   const salesOpen = salesTopic !== null;
@@ -218,6 +230,10 @@ export default function PlansView({
       onSearchLeads();
       return;
     }
+    if (planId === inCheckoutPlan && onContinueCheckout) {
+      onContinueCheckout();
+      return;
+    }
     onSelectPlan(planId, billing);
   }
 
@@ -291,6 +307,8 @@ export default function PlansView({
         onTalkToSales={scrollToTalkBar}
         onRequestCall={() => requestSales("general")}
         salesRequested={salesConfirmInline && salesRequested}
+        inCheckoutPlan={inCheckoutPlan}
+        buyListLoading={buyListLoading}
       />
       {/* Room for the floating option switcher */}
       <div aria-hidden className="h-24" />

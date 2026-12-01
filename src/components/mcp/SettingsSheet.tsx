@@ -2,7 +2,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { faCircleUser, faCopy, faCreditCard, faFileLines, faCalendar, faLightbulb } from "@fortawesome/free-regular-svg-icons";
-import { faBan, faCheck, faCircleInfo, faCode, faCoins, faFire, faLink, faPhone, faTags, faUsers, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faBan, faCheck, faCircleInfo, faCode, faCoins, faFire, faGear, faLink, faPhone, faTags, faUsers, faXmark } from "@fortawesome/free-solid-svg-icons";
+import SubscriptionSettings from "../SubscriptionSettings";
 import { MCP_SAMPLE_PROMPT, MCP_URL_PLACEHOLDER, useMcpAwareness } from "../../data/mcpAwareness";
 import { NewChip, SparklesIcon } from "./McpIcons";
 
@@ -10,18 +11,22 @@ interface NavItem {
   id: string;
   label: string;
   icon: IconDefinition | "sparkles";
+  /** Shown greyed for this account (Figma S6 / 01). */
+  disabled?: boolean;
 }
 
+/** Account items as in Figma "Pricing - Delivery 2", S6 / 01 (free account). */
 const ACCOUNT: NavItem[] = [
-  { id: "general", label: "General", icon: faCircleUser },
-  { id: "users", label: "Users", icon: faUsers },
-  { id: "credits", label: "Credits", icon: faCoins },
+  { id: "general", label: "Profile", icon: faCircleUser },
+  { id: "feature-config", label: "Feature configuration", icon: faGear, disabled: true },
+  { id: "users", label: "Users", icon: faUsers, disabled: true },
+  { id: "credits", label: "Credits", icon: faCoins, disabled: true },
   { id: "subscription", label: "Subscription", icon: faCreditCard },
-  { id: "lead-status", label: "Lead status", icon: faFire },
+  { id: "lead-status", label: "Lead status", icon: faFire, disabled: true },
   { id: "tags", label: "Tags manager", icon: faTags },
   { id: "reports", label: "Reports", icon: faFileLines },
   { id: "scheduled", label: "Scheduled exports", icon: faCalendar },
-  { id: "suppressed", label: "Suppressed list", icon: faBan },
+  { id: "suppressed", label: "Suppressed list", icon: faBan, disabled: true },
   { id: "phones", label: "Consumer phones", icon: faPhone },
 ];
 const CONNECTIONS: NavItem[] = [
@@ -169,8 +174,16 @@ function McpConnectorPage() {
   );
 }
 
-/** Settings slides up over the app (same sheet as Pricing). Only MCP connector is built out here. */
-export default function SettingsSheet() {
+/**
+ * Settings slides up over the app (same sheet as Pricing). Built out: Subscription (S6) and MCP connector.
+ * "upgrade": Pricing replaces the Settings content inside the same drawer (← back to Subscription, ✕ closes).
+ */
+export default function SettingsSheet({
+  renderUpgrade,
+}: {
+  /** Pricing shown inside the drawer for "Upgrade account" (S6 / 02). Receives a close-the-drawer callback. */
+  renderUpgrade?: (closeDrawer: () => void) => ReactNode;
+}) {
   const mcp = useMcpAwareness();
   const [closing, setClosing] = useState(false);
   const [section, setSection] = useState(mcp.settingsSection);
@@ -198,6 +211,7 @@ export default function SettingsSheet() {
     return () => document.removeEventListener("keydown", onKey);
   });
 
+  const upgrading = section === "upgrade" && Boolean(renderUpgrade);
   const all = [...ACCOUNT, ...CONNECTIONS];
   const current = all.find((n) => n.id === section) ?? CONNECTIONS[1];
 
@@ -210,15 +224,20 @@ export default function SettingsSheet() {
             <button
               key={n.id}
               type="button"
+              disabled={n.disabled}
               onClick={() => setSection(n.id)}
               className={`flex w-full items-center gap-2.5 rounded-lg px-4 py-2.5 text-left text-sm ${
-                section === n.id ? "bg-[#F2F4F7] font-medium text-[#1D2939]" : "text-[#344054] hover:bg-[#F9FAFB]"
+                n.disabled
+                  ? "cursor-default text-[#D0D5DD]"
+                  : section === n.id
+                    ? "bg-[#F2F4F7] font-medium text-[#1D2939]"
+                    : "text-[#344054] hover:bg-[#F9FAFB]"
               }`}
             >
               {n.icon === "sparkles" ? (
                 <SparklesIcon className="size-4 text-[#475467]" gradient={false} />
               ) : (
-                <FontAwesomeIcon icon={n.icon} className="w-4 text-[14px] text-[#475467]" />
+                <FontAwesomeIcon icon={n.icon} className={`w-4 text-[14px] ${n.disabled ? "text-[#D0D5DD]" : "text-[#475467]"}`} />
               )}
               <span className="flex-1">{n.label}</span>
               {n.id === "mcp" && chipLive && <NewChip />}
@@ -239,6 +258,28 @@ export default function SettingsSheet() {
           closing ? "drawer-sheet-out" : "drawer-sheet-in"
         }`}
       >
+        {upgrading ? (
+          <div className="relative min-h-0 flex-1">
+            <button
+              type="button"
+              onClick={() => setSection("subscription")}
+              aria-label="Back to Settings"
+              className="absolute left-8 top-10 z-10 flex size-9 items-center justify-center rounded-lg text-[#475467] hover:bg-[#F2F4F7]"
+            >
+              <FontAwesomeIcon icon={faArrowLeft} className="text-[18px]" />
+            </button>
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Close"
+              className="absolute right-8 top-10 z-10 flex size-9 items-center justify-center rounded-lg text-[#475467] hover:bg-[#F2F4F7]"
+            >
+              <FontAwesomeIcon icon={faXmark} className="text-[18px]" />
+            </button>
+            {renderUpgrade?.(close)}
+          </div>
+        ) : (
+        <>
         <div className="mx-8 flex items-center border-b border-[#EAECF0] py-6">
           <h1 className="flex-1 text-xl text-[#1D2939]">Settings</h1>
           <button type="button" onClick={close} aria-label="Close" className="flex size-9 items-center justify-center rounded-lg text-[#475467] hover:bg-[#F2F4F7]">
@@ -246,7 +287,7 @@ export default function SettingsSheet() {
           </button>
         </div>
         <div className="flex min-h-0 flex-1">
-          <nav className="w-[232px] shrink-0 space-y-6 overflow-y-auto border-r border-[#EAECF0] py-6 pl-8 pr-4">
+          <nav className="w-[288px] shrink-0 space-y-6 overflow-y-auto border-r border-[#EAECF0] py-6 pl-8 pr-4">
             <NavGroup title="Account" items={ACCOUNT} />
             <NavGroup title="Connections" items={CONNECTIONS} />
           </nav>
@@ -255,17 +296,21 @@ export default function SettingsSheet() {
               <div className="max-w-[1080px]">
                 <McpConnectorPage />
               </div>
+            ) : section === "subscription" ? (
+              <SubscriptionSettings onUpgrade={() => setSection("upgrade")} />
             ) : (
               <div className="flex h-full flex-col items-center justify-center text-center">
                 <p className="text-lg font-medium text-[#1D2939]">{current.label}</p>
-                <p className="mt-1 text-sm text-[#667085]">Not part of this prototype. Open Connections › MCP connector.</p>
-                <button type="button" onClick={() => setSection("mcp")} className="mt-4 text-sm font-medium text-[#0086C9] hover:underline">
-                  Go to MCP connector
+                <p className="mt-1 text-sm text-[#667085]">Not part of this prototype. Open Account › Subscription.</p>
+                <button type="button" onClick={() => setSection("subscription")} className="mt-4 text-sm font-medium text-[#0086C9] hover:underline">
+                  Go to Subscription
                 </button>
               </div>
             )}
           </div>
         </div>
+        </>
+        )}
       </div>
     </div>
   );

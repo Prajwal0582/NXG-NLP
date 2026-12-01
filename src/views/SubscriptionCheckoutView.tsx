@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { BillingPeriod, PlanId } from "../data/pricingPlans";
 import { PLANS } from "../data/pricingPlans";
 
@@ -12,6 +12,12 @@ interface SubscriptionCheckoutViewProps {
   billing: BillingPeriod;
   onBack: () => void;
   onComplete: (result: { billing: BillingPeriod; monthlyCredits: number }) => void;
+  /** S5 · 05: reloading after a plan switch — skeleton prices and summary, Place order disabled. */
+  loading?: boolean;
+}
+
+function Sk({ w, h = 16, className = "" }: { w: number | string; h?: number; className?: string }) {
+  return <span className={`block animate-pulse rounded-md bg-[#EAECF0] ${className}`} style={{ width: w, height: h }} />;
 }
 
 const PLAN_META = {
@@ -144,12 +150,18 @@ export default function SubscriptionCheckoutView({
   billing: initialBilling,
   onBack,
   onComplete,
+  loading = false,
 }: SubscriptionCheckoutViewProps) {
   const plan = PLANS.find((p) => p.id === planId)!;
   const meta = PLAN_META[planId];
   const [billing, setBilling] = useState<BillingPeriod>(initialBilling);
   // Start at what the plan includes (Basic: 0) — extra credits are opt-in.
   const [credits, setCredits] = useState<number>(meta.includedCredits);
+  // Plan switched from the pricing drawer (S5): credits restart at the new plan's inclusion; add-ons are kept.
+  useEffect(() => {
+    setCredits(meta.includedCredits);
+    setBilling(initialBilling);
+  }, [planId]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Pro / Team (plans that include credits) get the bonus on annual billing. */
   const hasBonus = ANNUAL_BONUS > 0 && meta.includedCredits > 0;
   const [buyerIntent, setBuyerIntent] = useState(false);
@@ -208,14 +220,18 @@ export default function SubscriptionCheckoutView({
             billing === "monthly" ? "border-[#00729F] bg-[#F1F9FD]" : "border-[#D0D5DD] bg-white hover:border-[#98A2B3]"
           }`}
         >
-          <p className="flex w-full items-start justify-center tracking-tight text-[#1D2939]">
-            <span className="text-[23px] font-semibold leading-[44px]">$</span>
-            <span className="text-[36px] font-semibold leading-[44px] tabular-nums">{monthlyCardPrice.toLocaleString("en-US")}</span>
-            <span className="pt-2 text-lg font-medium leading-7">.00</span>
-            <span className="pt-2.5 text-base font-semibold leading-6">/mo</span>
-          </p>
+          {loading ? (
+            <Sk w={184} h={26} className="my-[9px]" />
+          ) : (
+            <p className="flex w-full items-start justify-center tracking-tight text-[#1D2939]">
+              <span className="text-[23px] font-semibold leading-[44px]">$</span>
+              <span className="text-[36px] font-semibold leading-[44px] tabular-nums">{monthlyCardPrice.toLocaleString("en-US")}</span>
+              <span className="pt-2 text-lg font-medium leading-7">.00</span>
+              <span className="pt-2.5 text-base font-semibold leading-6">/mo</span>
+            </p>
+          )}
           <p className="mt-2 w-full text-sm font-medium leading-5 text-[#475467]">Pay monthly • Annual contract</p>
-          {hasCredits && !overCap && (
+          {hasCredits && !overCap && !loading && (
             <p className="mt-2 text-xs leading-[18px] text-[#667085]">Includes {credits.toLocaleString()} credits/mo</p>
           )}
         </button>
@@ -227,6 +243,12 @@ export default function SubscriptionCheckoutView({
             billing === "annual" ? "border-[#00729F] bg-[#F1F9FD]" : "border-[#D0D5DD] bg-white hover:border-[#98A2B3]"
           }`}
         >
+          {loading ? (
+            <div className="flex items-center justify-center gap-5 py-[9px]">
+              <Sk w={42} h={14} />
+              <Sk w={90} h={26} />
+            </div>
+          ) : (
           <div className="flex w-full flex-wrap items-center justify-center gap-5">
             <p className="flex items-end tracking-tight text-[#1D2939] line-through decoration-solid">
               <span className="text-[12px] font-semibold leading-[44px]">$</span>
@@ -238,10 +260,11 @@ export default function SubscriptionCheckoutView({
               <span className="pt-2.5 text-base font-medium leading-6">.00</span>
             </p>
           </div>
+          )}
           <div className="mt-2 inline-flex h-6 items-center rounded bg-[#F2F9F7] px-2">
             <p className="text-xs font-medium leading-[18px] text-[#0D7867]">Upfront payment for 10 months</p>
           </div>
-          {hasCredits && !overCap && (
+          {hasCredits && !overCap && !loading && (
             <p className="mt-2 text-xs leading-[18px] text-[#667085]">
               Includes {(credits * 12).toLocaleString()} credits/yr
               {hasBonus && (
@@ -481,6 +504,13 @@ export default function SubscriptionCheckoutView({
             <div className="sticky top-6 flex flex-col gap-4 rounded-lg border border-[#D0D5DD] bg-white p-6">
               <h2 className="text-lg font-semibold leading-7 text-[#344054]">Order Summary</h2>
 
+              {loading ? (
+                <div className="flex flex-col gap-4" aria-label="Updating order summary">
+                  <div className="flex justify-between gap-4"><div className="flex flex-col gap-1"><Sk w={220} /><Sk w={220} h={10} /></div><Sk w={140} /></div>
+                  <div className="flex justify-between gap-4"><Sk w={220} /><Sk w={130} /></div>
+                  <div className="flex justify-between gap-4"><Sk w={220} /><Sk w={44} /></div>
+                </div>
+              ) : (
               <div className="flex flex-col gap-3">
                 {/* Plan + the credits chosen (one line, prices include the credits) */}
                 <div className="flex items-start gap-2">
@@ -531,12 +561,13 @@ export default function SubscriptionCheckoutView({
                   {overCap ? <span className="text-base font-medium leading-6 text-[#475467]">—</span> : <MoneyParts amount={0} size="lg" />}
                 </div>
               </div>
+              )}
 
               <div className="border-b border-[#D0D5DD]" />
 
               <div className="flex items-center gap-2">
                 <p className="flex-1 text-lg font-semibold leading-7 text-[#344054]">Payable amount</p>
-                {overCap ? <span className="text-base font-medium leading-6 text-[#475467]">—</span> : <MoneyParts amount={payable} size="xl" />}
+                {loading ? <Sk w={98} h={18} /> : overCap ? <span className="text-base font-medium leading-6 text-[#475467]">—</span> : <MoneyParts amount={payable} size="xl" />}
               </div>
 
               <label className="flex cursor-pointer items-center gap-2">
@@ -549,8 +580,8 @@ export default function SubscriptionCheckoutView({
               <button
                 type="button"
                 onClick={() => onComplete({ billing, monthlyCredits: credits })}
-                disabled={!termsAgreed || overCap}
-                className="w-full rounded-lg border border-[#008DC3] bg-[#008DC3] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#00729F] disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={!termsAgreed || overCap || loading}
+                className="w-full rounded-lg border border-[#008DC3] bg-[#008DC3] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#00729F] disabled:cursor-not-allowed disabled:border-[#D0D5DD] disabled:bg-[#D0D5DD] disabled:hover:bg-[#D0D5DD]"
               >
                 Place order
               </button>
