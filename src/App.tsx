@@ -20,6 +20,7 @@ import {
   clearSavedListEducation,
 } from "./data/dataset";
 import WelcomeModal from "./components/WelcomeModal";
+import OnboardingScreen from "./views/OnboardingScreen";
 
 import ScenarioFab from "./components/ScenarioFab";
 import { SAMPLE_PROMPT, SLOW_PROMPT, LOW_COUNT_PROMPT, HIGH_COUNT_PROMPT, type ScenarioJumpId } from "./data/prototypeScenarios";
@@ -121,6 +122,8 @@ export default function App() {
   // Open design options from the Figma read-me, switchable from the floating button.
   const [loadingOption, setLoadingOption] = useState<"a" | "b">(() => readOption("sg-opt-loading", "a") as "a" | "b");
   const [saveDialogOption, setSaveDialogOption] = useState<"1" | "2">(() => readOption("sg-opt-save", "1") as "1" | "2");
+  /** 02 Onboarding: "2" = welcome pop-up over Smart Search (default), "1" = full onboarding screen. */
+  const [onboardingOption, setOnboardingOption] = useState<"1" | "2">(() => readOption("sg-opt-onboarding", "2") as "1" | "2");
   /** Last scenario opened from the floating Scenarios button. */
   const [fabCurrent, setFabCurrent] = useState<ScenarioJumpId | null>(null);
 
@@ -720,6 +723,52 @@ export default function App() {
     }
   }
 
+  const fabElement = (
+    <ScenarioFab
+        current={fabCurrent}
+        onJump={jumpTo}
+        designOptions={[
+          {
+            id: "onboarding",
+            label: "Onboarding (02)",
+            value: onboardingOption,
+            choices: [{ value: "2", label: "Pop-up" }, { value: "1", label: "Screen" }],
+            onChange: (v) => { setOnboardingOption(v as "1" | "2"); writeOption("sg-opt-onboarding", v); },
+          },
+          {
+            id: "loading",
+            label: "First-prompt loading (06)",
+            value: loadingOption,
+            choices: [{ value: "a", label: "A" }, { value: "b", label: "B" }],
+            onChange: (v) => { setLoadingOption(v as "a" | "b"); writeOption("sg-opt-loading", v); },
+          },
+          {
+            id: "save",
+            label: "Save dialog (3.3)",
+            value: saveDialogOption,
+            choices: [{ value: "1", label: "Option 1" }, { value: "2", label: "Option 2" }],
+            onChange: (v) => { setSaveDialogOption(v as "1" | "2"); writeOption("sg-opt-save", v); },
+          },
+        ]}
+      />
+  );
+
+  // 02 · Option 1: the onboarding screen replaces the app until the user picks a database.
+  if (welcomeModalOpen && onboardingOption === "1") {
+    return (
+      <>
+        <OnboardingScreen
+          onStart={(dataset) => {
+            setActiveTab(dataset);
+            setWelcomeModalOpen(false);
+            setView("landing");
+          }}
+        />
+        {fabElement}
+      </>
+    );
+  }
+
   return (
     <div className="flex h-screen w-full overflow-hidden bg-white">
       <Sidebar
@@ -913,26 +962,7 @@ export default function App() {
       {mcp.settingsOpen && <SettingsSheet />}
       {exportToast && <ExportStartedToast {...exportToast} onClose={() => setExportToast(null)} />}
       <McpWhatsNewCard suppressed={!awarenessCalm} />
-      <ScenarioFab
-        current={fabCurrent}
-        onJump={jumpTo}
-        designOptions={[
-          {
-            id: "loading",
-            label: "First-prompt loading (06)",
-            value: loadingOption,
-            choices: [{ value: "a", label: "A" }, { value: "b", label: "B" }],
-            onChange: (v) => { setLoadingOption(v as "a" | "b"); writeOption("sg-opt-loading", v); },
-          },
-          {
-            id: "save",
-            label: "Save dialog (3.3)",
-            value: saveDialogOption,
-            choices: [{ value: "1", label: "Option 1" }, { value: "2", label: "Option 2" }],
-            onChange: (v) => { setSaveDialogOption(v as "1" | "2"); writeOption("sg-opt-save", v); },
-          },
-        ]}
-      />
+      {fabElement}
     </div>
   );
 }
