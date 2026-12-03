@@ -253,10 +253,10 @@ export default function SubscriptionCheckoutView({
     <button
       type="button"
       onClick={() => setBilling("monthly")}
-      className={`${cardBase} min-h-[108px] p-4 ${cardState(billing === "monthly")}`}
+      className={`${cardBase} min-h-[108px] p-4 ${cardState(billing === "monthly" && !loading)}`}
     >
       {loading ? (
-        <Sk w={184} h={26} className="my-[9px]" />
+        <Sk w={150} h={32} className="my-1.5" />
       ) : (
         <p className="flex w-full items-start justify-center tracking-tight text-[#1D2939]">
           <span className="text-[23px] font-semibold leading-[44px]">$</span>
@@ -270,9 +270,9 @@ export default function SubscriptionCheckoutView({
   );
 
   const annualPrices = loading ? (
-    <div className="flex items-center justify-center gap-5 py-[9px]">
-      <Sk w={42} h={14} />
-      <Sk w={90} h={26} />
+    <div className="flex h-11 items-center justify-center gap-5">
+      <Sk w={48} h={16} />
+      <Sk w={130} h={32} />
     </div>
   ) : (
     <div className="flex w-full flex-wrap items-center justify-center gap-5">
@@ -302,18 +302,24 @@ export default function SubscriptionCheckoutView({
       <div className="@container flex flex-1 flex-col">
         <div
           className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-t-lg border border-b-0 bg-[#00A0DC] px-2 pb-4 pt-2 text-[11px] font-semibold leading-[18px] text-white transition-colors @[290px]:gap-2 @[290px]:px-3 @[290px]:text-xs ${
-            annualOn ? "border-[#00729F]" : "border-[#00A0DC]"
+            annualOn && !loading ? "border-[#00729F]" : "border-[#00A0DC]"
           }`}
         >
           <FontAwesomeIcon icon={faGift} className="text-[13px]" aria-hidden />
-          <span>{showBonus ? `2 months free + ${ANNUAL_BONUS.toLocaleString()} bonus credits` : "2 months free"}</span>
-          {showBonus && <BonusInfo light />}
+          {loading ? (
+            <span className="my-1 block h-2.5 w-[150px] animate-pulse rounded bg-white/40" />
+          ) : (
+            <>
+              <span>{showBonus ? `2 months free + ${ANNUAL_BONUS.toLocaleString()} bonus credits` : "2 months free"}</span>
+              {showBonus && <BonusInfo light />}
+            </>
+          )}
         </div>
         <button
           type="button"
           onClick={() => setBilling("annual")}
           className={`${cardBase} relative z-[1] -mt-2 flex-1 p-4 ${
-            annualOn ? "border-[#00729F] bg-[#F1F9FD]" : "border-[#D0D5DD] bg-white hover:border-[#98A2B3]"
+            annualOn && !loading ? "border-[#00729F] bg-[#F1F9FD]" : "border-[#D0D5DD] bg-white hover:border-[#98A2B3]"
           }`}
         >
           {annualPrices}
