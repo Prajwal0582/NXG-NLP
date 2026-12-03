@@ -180,7 +180,7 @@ export default function SubscriptionCheckoutView({
   onBack,
   onComplete,
   loading = false,
-  paymentOption = "c",
+  paymentOption = "a",
 }: SubscriptionCheckoutViewProps) {
   const plan = PLANS.find((p) => p.id === planId)!;
   const meta = PLAN_META[planId];
@@ -296,12 +296,13 @@ export default function SubscriptionCheckoutView({
 
   let annualCard: ReactNode;
   if (paymentOption === "a") {
-    // A · Banner on top (migration-card pattern).
+    // A · Banner on top (migration-card pattern). The card tucks 8px over the banner so its rounded
+    // top corners curve with the blue showing behind (Figma "Checkout / Payment option" A Banner).
     annualCard = (
-      <div className="flex flex-1 flex-col">
+      <div className="@container flex flex-1 flex-col">
         <div
-          className={`flex items-center justify-center gap-2 rounded-t-lg px-3 py-2 text-xs font-semibold leading-[18px] text-white transition-colors ${
-            annualOn ? "bg-[#00729F]" : "bg-[#4DA8DA]"
+          className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-t-lg border border-b-0 bg-[#00A0DC] px-2 pb-4 pt-2 text-[11px] font-semibold leading-[18px] text-white transition-colors @[290px]:gap-2 @[290px]:px-3 @[290px]:text-xs ${
+            annualOn ? "border-[#00729F]" : "border-[#00A0DC]"
           }`}
         >
           <FontAwesomeIcon icon={faGift} className="text-[13px]" aria-hidden />
@@ -311,12 +312,14 @@ export default function SubscriptionCheckoutView({
         <button
           type="button"
           onClick={() => setBilling("annual")}
-          className={`${cardBase} min-h-[108px] rounded-t-none p-4 ${
-            annualOn ? "border-[#00729F] bg-[#F1F9FD]" : "border-[#4DA8DA] bg-white"
+          className={`${cardBase} relative z-[1] -mt-2 flex-1 p-4 ${
+            annualOn ? "border-[#00729F] bg-[#F1F9FD]" : "border-[#D0D5DD] bg-white hover:border-[#98A2B3]"
           }`}
         >
           {annualPrices}
-          {upfrontChip}
+          <div className="mt-2 inline-flex h-6 items-center rounded bg-[#F1F9FD] px-2">
+            <p className="text-xs font-medium leading-[18px] text-[#008DC3]">Upfront payment for 10 months</p>
+          </div>
         </button>
       </div>
     );
@@ -385,7 +388,7 @@ export default function SubscriptionCheckoutView({
 
   const billingCards = (
     <>
-      <div className={`flex flex-col gap-2 sm:flex-row ${paymentOption === "a" ? "sm:items-end" : "sm:items-stretch"} ${paymentOption === "d" ? "pt-2" : ""}`}>
+      <div className={`flex flex-col gap-2 sm:flex-row sm:items-stretch ${paymentOption === "d" ? "pt-2" : ""}`}>
         {monthlyCard}
         {annualCard}
       </div>

@@ -123,7 +123,7 @@ export default function App() {
   const [loadingOption, setLoadingOption] = useState<"a" | "b">(() => readOption("sg-opt-loading", "a") as "a" | "b");
   const [saveDialogOption, setSaveDialogOption] = useState<"1" | "2">(() => readOption("sg-opt-save", "1") as "1" | "2");
   /** Checkout › Payment plan box: upfront-benefit treatment (Figma 14). C chosen; A and D kept for review. */
-  const [paymentOption, setPaymentOption] = useState<"a" | "c" | "d">(() => readOption("sg-opt-payment", "c") as "a" | "c" | "d");
+  const [paymentOption, setPaymentOption] = useState<"a" | "c" | "d">(() => readOption("sg-opt-payment-v2", "a") as "a" | "c" | "d");
   /** 02 Onboarding: "2" = welcome pop-up over Smart Search (default), "1" = full onboarding screen. */
   const [onboardingOption, setOnboardingOption] = useState<"1" | "2">(() => readOption("sg-opt-onboarding", "2") as "1" | "2");
   /** Tablet / mobile navigation drawer. */
@@ -804,7 +804,7 @@ export default function App() {
             label: "Checkout payment plan box",
             value: paymentOption,
             choices: [{ value: "a", label: "A" }, { value: "c", label: "C" }, { value: "d", label: "D" }],
-            onChange: (v) => { setPaymentOption(v as "a" | "c" | "d"); writeOption("sg-opt-payment", v); },
+            onChange: (v) => { setPaymentOption(v as "a" | "c" | "d"); writeOption("sg-opt-payment-v2", v); },
           },
         ]}
       />
