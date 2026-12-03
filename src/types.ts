@@ -32,6 +32,8 @@ export interface ListPurchaseContext {
    * Otherwise Pro stays MOST POPULAR and selected, and Buy list just shows the list's count and price.
    */
   recommendBuyList?: boolean;
+  /** S7: the search / list uses the Buyer Intent filter — a one-time Buy list can't be sold, the card shows Not available. */
+  buyerIntent?: boolean;
 }
 
 export type UserScenario =

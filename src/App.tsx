@@ -122,6 +122,8 @@ export default function App() {
   // Open design options from the Figma read-me, switchable from the floating button.
   const [loadingOption, setLoadingOption] = useState<"a" | "b">(() => readOption("sg-opt-loading", "a") as "a" | "b");
   const [saveDialogOption, setSaveDialogOption] = useState<"1" | "2">(() => readOption("sg-opt-save", "1") as "1" | "2");
+  /** Checkout › Payment plan box: upfront-benefit treatment (Figma 14). C chosen; A and D kept for review. */
+  const [paymentOption, setPaymentOption] = useState<"a" | "c" | "d">(() => readOption("sg-opt-payment", "c") as "a" | "c" | "d");
   /** 02 Onboarding: "2" = welcome pop-up over Smart Search (default), "1" = full onboarding screen. */
   const [onboardingOption, setOnboardingOption] = useState<"1" | "2">(() => readOption("sg-opt-onboarding", "2") as "1" | "2");
   /** Tablet / mobile navigation drawer. */
@@ -403,6 +405,13 @@ export default function App() {
         setLastSearch(SAMPLE_SEARCH);
         if (id === "pricing-s4a") setView("manual-search");
         else openExport(SAMPLE_SEARCH.term, SAMPLE_SEARCH_RECORDS, "manual-search");
+        return;
+      case "pricing-s7":
+        // Search uses the Buyer Intent filter → See options: one-time Buy list can't be sold (Figma 15 · S7).
+        setupAccount("freemium-20", 19);
+        setLastSearch(SAMPLE_SEARCH);
+        setView("manual-search");
+        openPricing({ ...listContext("manual-search", SAMPLE_SEARCH.term, SAMPLE_SEARCH_RECORDS, false), buyerIntent: true });
         return;
       case "pricing-s6":
         setupAccount("freemium-20", 19);
@@ -709,6 +718,7 @@ export default function App() {
             planId={selectedPlan}
             billing={selectedBilling}
             loading={checkoutReloading}
+            paymentOption={paymentOption}
             onBack={backFromCheckout}
             onComplete={({ billing, monthlyCredits }) => {
               setView(checkoutOrigin.view);
@@ -788,6 +798,13 @@ export default function App() {
             value: saveDialogOption,
             choices: [{ value: "1", label: "Option 1" }, { value: "2", label: "Option 2" }],
             onChange: (v) => { setSaveDialogOption(v as "1" | "2"); writeOption("sg-opt-save", v); },
+          },
+          {
+            id: "payment",
+            label: "Checkout payment plan box",
+            value: paymentOption,
+            choices: [{ value: "a", label: "A" }, { value: "c", label: "C" }, { value: "d", label: "D" }],
+            onChange: (v) => { setPaymentOption(v as "a" | "c" | "d"); writeOption("sg-opt-payment", v); },
           },
         ]}
       />

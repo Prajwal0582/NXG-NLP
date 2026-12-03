@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { BillingPeriod, PlanId } from "../data/pricingPlans";
 import { PLANS } from "../data/pricingPlans";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faCircleInfo, faGift } from "@fortawesome/free-solid-svg-icons";
 
 /**
  * Checkout — dynamic payment plan (Option B, chosen Nov 24; Figma "Pricing - Delivery 2", section 11).
@@ -14,6 +16,33 @@ interface SubscriptionCheckoutViewProps {
   onComplete: (result: { billing: BillingPeriod; monthlyCredits: number }) => void;
   /** S5 · 05: reloading after a plan switch — skeleton prices and summary, Place order disabled. */
   loading?: boolean;
+  /** Payment plan box treatment of the upfront benefit (Figma section 14): A banner · C ticket footer (default) · D best value. */
+  paymentOption?: "a" | "c" | "d";
+}
+
+const BONUS_TOOLTIP = "One-time bonus when you pay upfront for 12 months. Not added when your plan renews monthly.";
+
+/** Small ⓘ with a hover / focus tooltip. Rendered as a span so it can sit inside the card buttons. */
+function InfoTip({ text, light = false }: { text: string; light?: boolean }) {
+  return (
+    <span
+      tabIndex={0}
+      aria-label={text}
+      onClick={(e) => e.stopPropagation()}
+      className={`group relative inline-flex cursor-help focus:outline-none ${light ? "text-white/90" : "text-[#98A2B3]"}`}
+    >
+      <FontAwesomeIcon icon={faCircleInfo} className="text-[13px]" aria-hidden />
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute bottom-[calc(100%+8px)] right-[-10px] z-20 hidden w-60 rounded-lg bg-[#101828] px-3 py-2 text-left text-xs font-normal leading-[18px] text-white shadow-lg group-hover:block group-focus:block"
+      >
+        {text}
+      </span>
+    </span>
+  );
+}
+function BonusInfo({ light = false }: { light?: boolean }) {
+  return <InfoTip text={BONUS_TOOLTIP} light={light} />;
 }
 
 function Sk({ w, h = 16, className = "" }: { w: number | string; h?: number; className?: string }) {
@@ -151,6 +180,7 @@ export default function SubscriptionCheckoutView({
   onBack,
   onComplete,
   loading = false,
+  paymentOption = "c",
 }: SubscriptionCheckoutViewProps) {
   const plan = PLANS.find((p) => p.id === planId)!;
   const meta = PLAN_META[planId];
@@ -210,72 +240,154 @@ export default function SubscriptionCheckoutView({
   const annualCardList = meta.annualList + (dyn ? creditAnnualList : 0);
   const annualCardPay = meta.annualPay + (dyn ? creditAnnualPay : 0);
 
-  const billingCards = (
-    <>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
-        <button
-          type="button"
-          onClick={() => setBilling("monthly")}
-          className={`flex min-h-[108px] flex-1 flex-col items-center justify-center rounded-lg border p-4 text-center transition-colors ${
-            billing === "monthly" ? "border-[#00729F] bg-[#F1F9FD]" : "border-[#D0D5DD] bg-white hover:border-[#98A2B3]"
+  /** Upfront benefit shown on the annual card (bonus only on Pro / Team, hidden past the self-serve cap). */
+  const showBonus = hasBonus && !overCap;
+  const twoMonthsSaving = annualCardList - annualCardPay;
+  /** Option D: one total — 2 months free + the bonus valued at the $0.15/credit rate (needs product confirmation). */
+  const bonusValue = showBonus ? ANNUAL_BONUS * CREDIT_RATE_MONTHLY : 0;
+  const totalSaving = twoMonthsSaving + bonusValue;
+  const cardBase = "flex flex-1 flex-col items-center justify-center rounded-lg border text-center transition-colors";
+  const cardState = (on: boolean) => (on ? "border-[#00729F] bg-[#F1F9FD]" : "border-[#D0D5DD] bg-white hover:border-[#98A2B3]");
+
+  const monthlyCard = (
+    <button
+      type="button"
+      onClick={() => setBilling("monthly")}
+      className={`${cardBase} min-h-[108px] p-4 ${cardState(billing === "monthly")}`}
+    >
+      {loading ? (
+        <Sk w={184} h={26} className="my-[9px]" />
+      ) : (
+        <p className="flex w-full items-start justify-center tracking-tight text-[#1D2939]">
+          <span className="text-[23px] font-semibold leading-[44px]">$</span>
+          <span className="text-[36px] font-semibold leading-[44px] tabular-nums">{monthlyCardPrice.toLocaleString("en-US")}</span>
+          <span className="pt-2 text-lg font-medium leading-7">.00</span>
+          <span className="pt-2.5 text-base font-semibold leading-6">/mo</span>
+        </p>
+      )}
+      <p className="mt-2 w-full text-sm font-medium leading-5 text-[#475467]">Pay monthly • Annual contract</p>
+    </button>
+  );
+
+  const annualPrices = loading ? (
+    <div className="flex items-center justify-center gap-5 py-[9px]">
+      <Sk w={42} h={14} />
+      <Sk w={90} h={26} />
+    </div>
+  ) : (
+    <div className="flex w-full flex-wrap items-center justify-center gap-5">
+      <p className="flex items-end tracking-tight text-[#1D2939] line-through decoration-solid">
+        <span className="text-[12px] font-semibold leading-[44px]">$</span>
+        <span className="text-base font-medium leading-6 self-center tabular-nums">{annualCardList.toLocaleString("en-US")}</span>
+      </p>
+      <p className="flex items-start tracking-tight text-[#1D2939]">
+        <span className="text-[23px] font-semibold leading-[44px]">$</span>
+        <span className="text-[36px] font-semibold leading-[44px] tabular-nums">{annualCardPay.toLocaleString("en-US")}</span>
+        <span className="pt-2.5 text-base font-medium leading-6">.00</span>
+      </p>
+    </div>
+  );
+  const upfrontChip = (
+    <div className="mt-2 inline-flex h-6 items-center rounded bg-[#F2F9F7] px-2">
+      <p className="text-xs font-medium leading-[18px] text-[#0D7867]">Upfront payment for 10 months</p>
+    </div>
+  );
+  const annualOn = billing === "annual";
+
+  let annualCard: ReactNode;
+  if (paymentOption === "a") {
+    // A · Banner on top (migration-card pattern).
+    annualCard = (
+      <div className="flex flex-1 flex-col">
+        <div
+          className={`flex items-center justify-center gap-2 rounded-t-lg px-3 py-2 text-xs font-semibold leading-[18px] text-white transition-colors ${
+            annualOn ? "bg-[#00729F]" : "bg-[#4DA8DA]"
           }`}
         >
-          {loading ? (
-            <Sk w={184} h={26} className="my-[9px]" />
-          ) : (
-            <p className="flex w-full items-start justify-center tracking-tight text-[#1D2939]">
-              <span className="text-[23px] font-semibold leading-[44px]">$</span>
-              <span className="text-[36px] font-semibold leading-[44px] tabular-nums">{monthlyCardPrice.toLocaleString("en-US")}</span>
-              <span className="pt-2 text-lg font-medium leading-7">.00</span>
-              <span className="pt-2.5 text-base font-semibold leading-6">/mo</span>
-            </p>
-          )}
-          <p className="mt-2 w-full text-sm font-medium leading-5 text-[#475467]">Pay monthly • Annual contract</p>
-          {hasCredits && !overCap && !loading && (
-            <p className="mt-2 text-xs leading-[18px] text-[#667085]">Includes {credits.toLocaleString()} credits/mo</p>
-          )}
-        </button>
-
+          <FontAwesomeIcon icon={faGift} className="text-[13px]" aria-hidden />
+          <span>{showBonus ? `2 months free + ${ANNUAL_BONUS.toLocaleString()} bonus credits` : "2 months free"}</span>
+          {showBonus && <BonusInfo light />}
+        </div>
         <button
           type="button"
           onClick={() => setBilling("annual")}
-          className={`flex min-h-[108px] flex-1 flex-col items-center justify-center rounded-lg border p-4 text-center transition-colors ${
-            billing === "annual" ? "border-[#00729F] bg-[#F1F9FD]" : "border-[#D0D5DD] bg-white hover:border-[#98A2B3]"
+          className={`${cardBase} min-h-[108px] rounded-t-none p-4 ${
+            annualOn ? "border-[#00729F] bg-[#F1F9FD]" : "border-[#4DA8DA] bg-white"
           }`}
         >
-          {loading ? (
-            <div className="flex items-center justify-center gap-5 py-[9px]">
-              <Sk w={42} h={14} />
-              <Sk w={90} h={26} />
-            </div>
-          ) : (
-          <div className="flex w-full flex-wrap items-center justify-center gap-5">
-            <p className="flex items-end tracking-tight text-[#1D2939] line-through decoration-solid">
-              <span className="text-[12px] font-semibold leading-[44px]">$</span>
-              <span className="text-base font-medium leading-6 self-center tabular-nums">{annualCardList.toLocaleString("en-US")}</span>
-            </p>
-            <p className="flex items-start tracking-tight text-[#1D2939]">
-              <span className="text-[23px] font-semibold leading-[44px]">$</span>
-              <span className="text-[36px] font-semibold leading-[44px] tabular-nums">{annualCardPay.toLocaleString("en-US")}</span>
-              <span className="pt-2.5 text-base font-medium leading-6">.00</span>
-            </p>
-          </div>
-          )}
-          <div className="mt-2 inline-flex h-6 items-center rounded bg-[#F2F9F7] px-2">
-            <p className="text-xs font-medium leading-[18px] text-[#0D7867]">Upfront payment for 10 months</p>
-          </div>
-          {hasCredits && !overCap && !loading && (
-            <p className="mt-2 text-xs leading-[18px] text-[#667085]">
-              Includes {(credits * 12).toLocaleString()} credits/yr
-              {hasBonus && (
-                <>
-                  <br />
-                  <span className="text-[#0D7867]">+ {ANNUAL_BONUS.toLocaleString()} bonus credits</span>
-                </>
-              )}
-            </p>
-          )}
+          {annualPrices}
+          {upfrontChip}
         </button>
+      </div>
+    );
+  } else if (paymentOption === "d") {
+    // D · Best value tag + one total saving.
+    annualCard = (
+      <button
+        type="button"
+        onClick={() => setBilling("annual")}
+        className={`${cardBase} relative min-h-[108px] p-4 ${cardState(annualOn)}`}
+      >
+        <span className="absolute -top-3 left-3 rounded bg-[#00729F] px-2 py-0.5 text-[11px] font-semibold uppercase leading-4 tracking-[0.04em] text-white">
+          Best value
+        </span>
+        {annualPrices}
+        {!loading && (
+          <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#0D7867] px-2.5 py-1 text-sm font-semibold leading-5 text-white">
+            You save {formatMoney(totalSaving, { cents: false })}
+            {showBonus && (
+              <InfoTip
+                light
+                text={`${formatMoney(twoMonthsSaving, { cents: false })} · 2 months free. ${formatMoney(bonusValue, { cents: false })} · ${ANNUAL_BONUS.toLocaleString()} bonus credits at $0.15 per credit. ${BONUS_TOOLTIP}`}
+              />
+            )}
+          </span>
+        )}
+        <p className="mt-2 text-xs leading-[18px] text-[#667085]">
+          Upfront payment for 10 months{showBonus ? ` · incl. ${ANNUAL_BONUS.toLocaleString()} bonus credits` : ""}
+        </p>
+      </button>
+    );
+  } else {
+    // C · Ticket footer holding the bonus (chosen direction).
+    annualCard = (
+      <button
+        type="button"
+        onClick={() => setBilling("annual")}
+        className={`flex flex-1 flex-col overflow-hidden rounded-lg border text-center transition-colors ${
+          annualOn ? "border-[#00729F]" : "border-[#D0D5DD] hover:border-[#98A2B3]"
+        }`}
+      >
+        <span className={`flex w-full flex-1 flex-col items-center justify-center p-4 ${annualOn ? "bg-[#F1F9FD]" : "bg-white"}`}>
+          {annualPrices}
+          {upfrontChip}
+        </span>
+        {showBonus && (
+          <>
+            <span className={`block w-full px-3 ${annualOn ? "bg-[#F1F9FD]" : "bg-white"}`} aria-hidden>
+              <span className="block border-t-[1.5px] border-dashed border-[#ABEFC6]" />
+            </span>
+            <span className="flex w-full items-center gap-2.5 bg-[#F2F9F7] px-3.5 py-2.5 text-left">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-[#ABEFC6] bg-white text-[#0D7867]">
+                <FontAwesomeIcon icon={faGift} className="text-[13px]" aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold leading-5 text-[#0D7867]">{ANNUAL_BONUS.toLocaleString()} bonus credits</span>
+                <span className="block text-xs leading-4 text-[#475467]">One-time, with upfront payment</span>
+              </span>
+              <BonusInfo />
+            </span>
+          </>
+        )}
+      </button>
+    );
+  }
+
+  const billingCards = (
+    <>
+      <div className={`flex flex-col gap-2 sm:flex-row ${paymentOption === "a" ? "sm:items-end" : "sm:items-stretch"} ${paymentOption === "d" ? "pt-2" : ""}`}>
+        {monthlyCard}
+        {annualCard}
       </div>
       <p className="mt-4 text-sm font-normal leading-5 text-[#475467]">
         Membership renews <span className="font-medium text-[#1D2939]">{renewDate}</span>

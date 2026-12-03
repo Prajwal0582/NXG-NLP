@@ -132,7 +132,7 @@ export default function PlansView({
 }: PlansViewProps) {
   const isPurchaseMode = Boolean(purchaseContext);
   // S2 · 03a: a saved list's lead count and price are fetched when Pricing opens.
-  const [buyListLoading, setBuyListLoading] = useState(purchaseContext?.source === "saved-list");
+  const [buyListLoading, setBuyListLoading] = useState(purchaseContext?.source === "saved-list" && !purchaseContext?.buyerIntent);
   useEffect(() => {
     if (!buyListLoading) return;
     const t = setTimeout(() => setBuyListLoading(false), 1500);
@@ -309,6 +309,7 @@ export default function PlansView({
         salesRequested={salesConfirmInline && salesRequested}
         inCheckoutPlan={inCheckoutPlan}
         buyListLoading={buyListLoading}
+        buyListUnavailable={Boolean(purchaseContext?.buyerIntent)}
       />
       {/* Room for the floating option switcher */}
       <div aria-hidden className="h-24" />

@@ -14,6 +14,7 @@ import {
   faWandMagicSparkles,
 } from "@fortawesome/free-solid-svg-icons";
 import { faCircleCheck, faCircleXmark, faEye } from "@fortawesome/free-regular-svg-icons";
+import { faCircleInfo } from "@fortawesome/free-solid-svg-icons";
 import { faCircleCheck as faCircleCheckSolid } from "@fortawesome/free-solid-svg-icons";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import type { FeatureItem, GoalId, PlanId } from "../../data/pricingPlans";
@@ -50,6 +51,8 @@ export interface PackageFirstLayoutProps extends PricingLayoutProps {
   inCheckoutPlan?: PlanId | null;
   /** S2 · 03a: Buy list is fetching the list's lead count and price. */
   buyListLoading?: boolean;
+  /** S7 · Buyer Intent filter on: one-time Buy list can't be sold — card stays, greyed, with a notice (Figma Plan card › Availability = Not available). */
+  buyListUnavailable?: boolean;
 }
 
 /** Shared light gray header surface — same shade on every package card. */
@@ -1103,6 +1106,7 @@ export function PackageFirstLayout(props: PackageFirstLayoutProps) {
     groupStyle = "panels",
     inCheckoutPlan = null,
     buyListLoading = false,
+    buyListUnavailable = false,
   } = props;
 
   const value = creditValue(billing);
@@ -1545,17 +1549,20 @@ export function PackageFirstLayout(props: PackageFirstLayoutProps) {
             data-plan-card
             role="radio"
             aria-checked={buySelected}
+            aria-disabled={buyListUnavailable || undefined}
             tabIndex={0}
-            onClick={() => onSelectCard("buy-list")}
+            onClick={() => {
+              if (!buyListUnavailable) onSelectCard("buy-list");
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
-                onSelectCard("buy-list");
+                if (!buyListUnavailable) onSelectCard("buy-list");
               }
             }}
             className={`relative box-border h-full flex flex-col min-w-0 ${
               sectioned ? GROUPED_CARD_PLACEMENT["buy-list"] + " border-dashed" : "xl:row-span-4"
-            } ${sectioned ? "md:grid md:grid-cols-[minmax(0,1fr)] md:grid-rows-subgrid md:gap-y-0" : ""} xl:grid xl:grid-cols-[minmax(0,1fr)] xl:grid-rows-subgrid xl:gap-y-0 rounded-xl bg-white border cursor-pointer overflow-visible ${
+            } ${sectioned ? "md:grid md:grid-cols-[minmax(0,1fr)] md:grid-rows-subgrid md:gap-y-0" : ""} xl:grid xl:grid-cols-[minmax(0,1fr)] xl:grid-rows-subgrid xl:gap-y-0 rounded-xl border overflow-visible ${buyListUnavailable ? "bg-[#FCFCFD] cursor-default" : "bg-white cursor-pointer"} ${
               cardMotion("buy-list", buySelected).className
             }${switchMode ? " animate-plan-rise" : ""} ${
               buySelected
@@ -1564,7 +1571,7 @@ export function PackageFirstLayout(props: PackageFirstLayoutProps) {
             }`}
             style={{ boxShadow: cardMotion("buy-list", buySelected).shadow, ...borderSelected("buy-list", buySelected) }}
           >
-            <div className={`relative px-4 ${compact ? "pt-5 pb-3" : "pt-6 pb-4"} rounded-t-xl self-stretch transition-colors duration-300 ${headerSurface("buy-list", buySelected)}`}>
+            <div className={`relative px-4 ${compact ? "pt-5 pb-3" : "pt-6 pb-4"} rounded-t-xl self-stretch transition-colors duration-300 ${buyListUnavailable ? "bg-[#F2F4F7]" : headerSurface("buy-list", buySelected)}`}>
               {buySelected && (
                 <div
                   aria-hidden
@@ -1575,7 +1582,7 @@ export function PackageFirstLayout(props: PackageFirstLayoutProps) {
               {buyBadge && <PlanBadge label={activeBadgeLabel} />}
               <div className={`flex flex-col ${compact ? "gap-1" : "gap-2"}`}>
                 {categoryRow("buy-list", buyPlan.category)}
-                <h3 className={`font-semibold text-[#008DC3] ${compact ? "text-xl leading-[30px]" : "text-2xl leading-8"}`}>{buyPlan.name}</h3>
+                <h3 className={`font-semibold ${buyListUnavailable ? "text-[#98A2B3]" : "text-[#008DC3]"} ${compact ? "text-xl leading-[30px]" : "text-2xl leading-8"}`}>{buyPlan.name}</h3>
                 {option !== "b3" && (
                   <p className="text-sm font-normal leading-5 text-[#475467]">{buyPlan.description}</p>
                 )}
@@ -1584,7 +1591,18 @@ export function PackageFirstLayout(props: PackageFirstLayoutProps) {
 
             <div className={`${compact ? "px-4 py-3" : "p-4"} self-start w-full`}>
               <div className="flex flex-col">
-                {buyListLoading ? (
+                {buyListUnavailable ? (
+                  /* S7 · Buyer Intent filter on — no price can be loaded for a one-time list */
+                  <div className="flex flex-col gap-4">
+                    <p className="text-xl font-semibold leading-[30px] text-[#667085]">Not available</p>
+                    <div className="flex items-start gap-2 rounded-lg border border-[#EAECF0] bg-[#F9FAFB] p-3">
+                      <FontAwesomeIcon icon={faCircleInfo} className="mt-0.5 text-[14px] text-[#98A2B3]" aria-hidden />
+                      <p className="text-xs leading-[18px] text-[#475467]">
+                        One-time purchase isn’t available for lists that use Buyer Intent. Buyer Intent comes as an add-on with a subscription.
+                      </p>
+                    </div>
+                  </div>
+                ) : buyListLoading ? (
                   /* S2 · 03a — fetching the saved list's lead count and price */
                   <div className="flex flex-col gap-2" aria-live="polite">
                     <div className="h-9 w-[124px] animate-pulse rounded-lg bg-[#EAECF0]" />
@@ -1604,14 +1622,14 @@ export function PackageFirstLayout(props: PackageFirstLayoutProps) {
                     <span className="text-[36px] leading-[44px]">{buyListPriceDisplay}</span>
                   </p>
                 )}
-                {!buyListLoading && (
+                {!buyListLoading && !buyListUnavailable && (
                   <div className={`text-[#0D7867] ${compact ? "mt-1 text-xs leading-[18px]" : "mt-4 text-sm leading-5"}`}>
                     {buyListSupportLines.map((line) => (
                       <p key={line}>{line}</p>
                     ))}
                   </div>
                 )}
-                {option === "b3" && (
+                {option === "b3" && !buyListUnavailable && (
                   <CreditSummary
                     icon={faCartShopping}
                     title="One-time purchase"
@@ -1629,22 +1647,22 @@ export function PackageFirstLayout(props: PackageFirstLayoutProps) {
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (!buyListLoading) onCta("buy-list");
+                  if (!buyListLoading && !buyListUnavailable) onCta("buy-list");
                 }}
-                disabled={buyListLoading}
+                disabled={buyListLoading || buyListUnavailable}
                 className={`w-full h-10 box-border rounded-lg text-sm font-medium leading-5 transition-colors ${
-                  buyListLoading
+                  buyListLoading || buyListUnavailable
                     ? "cursor-not-allowed bg-white border border-[#EAECF0] text-[#D0D5DD]"
                     : buySelected
                     ? "bg-[#008DC3] border border-[#008DC3] text-white hover:bg-[#00729F]"
                     : "bg-white border border-[#008DC3] text-[#008DC3] hover:bg-[#F0F9FF]"
                 }`}
               >
-                {buyListCta}
+                {buyListUnavailable ? "Not available" : buyListCta}
               </button>
             </div>
 
-            <div className="flex flex-col self-stretch h-full min-h-0">
+            <div className={`flex flex-col self-stretch h-full min-h-0 ${buyListUnavailable ? "opacity-45" : ""}`}>
             {option !== "b3" && (
             <div className="px-4">
               <PlanFacts
