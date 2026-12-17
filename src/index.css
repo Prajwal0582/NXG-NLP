@@ -190,3 +190,21 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .animate-talk-flash { animation: none; outline: 2px solid #008dc3; }
 }
+
+/* "Switch to Smart Search" (NXG-v1.5 1417:54109): AI gradients from the Ai Icon library. */
+.smart-search-switch {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(90deg, rgb(245 153 237 / 0.1), rgb(1 109 238 / 0.1) 50%, rgb(45 251 249 / 0.1)) padding-box,
+    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(100deg, #016dee, #2dfbf9 47%, #f599ed) border-box;
+  box-shadow: 0 9px 20px rgb(1 109 238 / 0.15);
+}
+.smart-search-switch:hover {
+  box-shadow: 0 9px 20px rgb(1 109 238 / 0.28);
+}
+.smart-search-switch > span {
+  background: linear-gradient(90deg, #016dee, #013e88);
+  background-clip: text;
+  color: transparent;
+}

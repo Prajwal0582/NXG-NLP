@@ -530,6 +530,7 @@ export default function App() {
       case "wl-4.1":
       case "wl-6.4":
         setupWireless(id === "wl-4.1" ? "expired" : "active", "manual-search");
+        setLastSearch({ term: "", kind: "name", location: "Texas", dataset: "consumer" });
         return;
       case "wl-5.1":
         setupWireless("expired", "email-campaign");
@@ -768,6 +769,7 @@ export default function App() {
             isFreemium={isFree}
             subscriptionActivating={activating}
             initialSearch={lastSearch}
+            initialDataset={activeTab}
             onSearch={setLastSearch}
             onSeeOptions={(term, records) => openPricing(listContext("manual-search", term, records, buildListIntent))}
             onBuyList={(term, records) => openListCheckout(listContext("manual-search", term, records, false), "manual-search")}
@@ -807,10 +809,11 @@ export default function App() {
                 return;
               }
               setSavedLists((lists) => [
-                { id, name, date: savedListDate(), source: "database", sourceLabel: "US Businesses", records },
+                { id, name, date: savedListDate(), source: "database", sourceLabel: dataset === "consumer" ? "US Consumers" : "US Businesses", records },
                 ...lists,
               ]);
-              setToast({ message: "List saved to Business Saved Lists.", type: "success" });
+              setActiveTab(dataset);
+              setToast({ message: `List saved to ${dataset === "consumer" ? "Consumer" : "Business"} Saved Lists.`, type: "success" });
               // "Save & Go to List" → the saved list (S2 / S3B start here).
               setOpenListId(id);
               setView("saved-lists");

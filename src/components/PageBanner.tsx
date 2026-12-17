@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import bannerLinks from "../assets/banner-links.svg";
 
 interface PageBannerProps {
   title: string;
@@ -10,35 +11,21 @@ interface PageBannerProps {
 /** Dark bottom banner on Search for leads, saved lists and Export configuration (Figma "Footer"). */
 export default function PageBanner({ title, subtitle, cta }: PageBannerProps) {
   return (
-    <div className="relative z-20 shrink-0 overflow-hidden bg-[#344054] px-6 py-5">
-      {/* Diamond lattice pattern */}
-      <div
-        className="pointer-events-none absolute inset-0 opacity-40"
-        style={{
-          backgroundImage: `
-            linear-gradient(45deg, rgba(255,255,255,0.07) 25%, transparent 25%),
-            linear-gradient(-45deg, rgba(255,255,255,0.07) 25%, transparent 25%),
-            linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.07) 75%),
-            linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.07) 75%)
-          `,
-          backgroundSize: "24px 24px",
-          backgroundPosition: "0 0, 0 12px, 12px -12px, -12px 0",
-        }}
-      />
-      <div className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-[#1D2939]/80 to-transparent" />
-      <div className="pointer-events-none absolute -left-6 top-1/2 size-28 -translate-y-1/2 rounded-full bg-[#F79009]/30 blur-3xl" />
-      <div className="pointer-events-none absolute right-[28%] top-0 size-24 rounded-full bg-[#008DC3]/25 blur-3xl" />
+    <div className="relative z-20 shrink-0 overflow-hidden rounded-t-lg bg-g-gray-700 px-6 py-5 sm:flex sm:min-h-[120px] sm:items-center">
+      {/* Figma "Links dark" pattern with the overlay that clears it behind the text */}
+      <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: `url(${bannerLinks})`, backgroundPosition: "-2px -20px", backgroundRepeat: "repeat-x" }} />
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,transparent_16%,#344054_48%,transparent_82%)]" />
 
       <div className="relative flex w-full flex-col items-center justify-center gap-4 text-center sm:flex-row sm:text-left">
-        <div className={`min-w-0 max-w-[720px] ${cta ? "" : "sm:text-center"}`}>
-          <p className="text-lg font-semibold leading-7 text-white">{title}</p>
-          {subtitle ? <p className="mt-1 text-sm font-normal leading-5 text-white/75">{subtitle}</p> : null}
+        <div className={`min-w-0 max-w-[760px] ${cta ? "" : "sm:text-center"}`}>
+          <p className="text-lg font-semibold leading-7 text-g-white sm:text-2xl sm:leading-8">{title}</p>
+          {subtitle ? <p className="mt-1 text-xs leading-[18px] text-g-white">{subtitle}</p> : null}
         </div>
         {cta ? (
           <button
             type="button"
             onClick={cta.onClick}
-            className="shrink-0 rounded-lg bg-[#F2F4F7] px-4 py-2.5 text-sm font-medium leading-5 text-[#1D2939] hover:bg-white"
+            className="h-10 shrink-0 rounded-lg bg-g-white px-4 text-sm font-medium leading-5 text-g-gray-600 hover:bg-g-gray-50"
           >
             {cta.label}
           </button>
