@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { CheckboxLabel, Radio } from "../components/admin/AdminParts";
+import { InfoIcon as ContactInfoIcon } from "../components/wireless/WirelessParts";
 import emptyIllustration from "../assets/manual-search-empty.png";
 import PageBanner from "../components/PageBanner";
 import SaveListModal from "../components/SaveListModal";
@@ -46,42 +48,49 @@ interface ManualSearchViewProps {
 }
 
 function ContactMethodSection({ cellPhone }: { cellPhone: boolean }) {
-  const box = "size-4 accent-[#008DC3]";
+  const [custom, setCustom] = useState(true);
+  const [on, setOn] = useState<Record<string, boolean>>({ Mailing: true, Calling: true, Landline: true });
+  const box = (label: string) => <CheckboxLabel label={label} checked={!!on[label]} onChange={(v) => setOn((p) => ({ ...p, [label]: v }))} />;
+  const option = (selected: boolean, title: string, sub: string, value: boolean) => (
+    <button type="button" role="radio" aria-checked={selected} onClick={() => setCustom(value)} className="flex items-start gap-3 text-left">
+      <Radio selected={selected} size="md" />
+      <span className="flex flex-col gap-1">
+        <span className="text-sm leading-5 text-g-gray-800">{title}</span>
+        <span className="text-xs leading-[18px] text-g-gray-600">{sub}</span>
+      </span>
+    </button>
+  );
   return (
-    <div className="border-b border-[#F2F4F7]">
+    <div className="border-b border-g-gray-100">
       <div className="flex items-center gap-2 px-4 py-3">
-        <span className="text-[10px] text-[#1D2939]">▼</span>
-        <span className="text-sm font-semibold text-[#1D2939]">Contact Method</span>
-        <span className="rounded bg-[#F2F4F7] px-2 py-0.5 text-xs text-[#344054]">Previously Outreach type</span>
-        <span className="ml-auto flex size-5 items-center justify-center rounded-full bg-[#1D2939] text-[11px] font-semibold text-white">1</span>
+        <svg viewBox="0 0 10 6" className="h-1.5 w-2.5 text-g-gray-800" fill="currentColor" aria-hidden><path d="M0 0h10L5 6z" /></svg>
+        <span className="text-sm font-semibold leading-5 text-g-gray-800">Contact Method</span>
+        <span className="rounded bg-g-gray-100 px-2 py-0.5 text-xs leading-[18px] text-g-gray-700">Previously Outreach type</span>
+        <span className="ml-auto flex size-6 items-center justify-center rounded-full bg-g-gray-800 text-xs font-medium text-g-white">1</span>
       </div>
-      <div className="flex flex-col gap-4 bg-[#F9FAFB] px-4 py-4 text-sm text-[#1D2939]">
-        <p className="text-[#475467]">Choose how you'd like to reach your audience. We'll remember your selection for future searches.</p>
-        <label className="flex gap-3 border-b border-[#EAECF0] pb-3">
-          <input type="radio" name="cm" className={box} />
-          <span>Show all available household<br /><span className="text-xs text-[#475467]">Include households regardless of available contact details.</span></span>
-        </label>
-        <label className="flex gap-3">
-          <input type="radio" name="cm" defaultChecked className={box} />
-          <span>Custom<br /><span className="text-xs text-[#475467]">Choose one or more options to narrow your results.</span></span>
-        </label>
-        <div className="flex flex-col gap-3 pl-7">
-          <label className="flex items-center gap-2"><input type="checkbox" defaultChecked className={box} /> Mailing ⓘ</label>
-          <div className="flex flex-col gap-2 pl-6 text-[#344054]">
-            {["Include Highly Deliverable Address", "Exclude Rural Route w/o box numbers", "Exclude Rural all addresses", "Exclude apartments w/o apt. number", "Exclude all PO Boxes"].map((o) => (
-              <label key={o} className="flex items-center gap-2"><input type="checkbox" className={box} /> {o}</label>
-            ))}
-          </div>
-          <label className="flex items-center gap-2 border-t border-[#EAECF0] pt-3"><input type="checkbox" defaultChecked className={box} /> Calling ⓘ</label>
-          {cellPhone && (
-            <div className="flex flex-col gap-2 pl-6 text-[#344054]">
-              <label className="flex items-center gap-2"><input type="checkbox" defaultChecked className={box} /> Landline</label>
-              <label className="flex items-center gap-2"><input type="checkbox" className={box} /> Cell Phone</label>
+      <div className="flex flex-col gap-4 bg-g-gray-50 p-4">
+        <p className="text-sm leading-5 text-g-gray-600">Choose how you'd like to reach your audience. We'll remember your selection for future searches.</p>
+        {option(!custom, "Show all available household", "Include households regardless of available contact details.", false)}
+        <div className="border-t border-g-gray-200 pt-4">{option(custom, "Custom", "Choose one or more options to narrow your results.", true)}</div>
+        {custom && (
+          <div className="flex flex-col gap-4 pl-8">
+            <div className="flex items-center gap-1 border-t border-g-gray-200 pt-4 text-g-gray-600">{box("Mailing")}<ContactInfoIcon /></div>
+            <div className="flex flex-col gap-2 pl-6">
+              {["Include Highly Deliverable Address", "Exclude Rural Route w/o box numbers", "Exclude Rural all addresses", "Exclude apartments w/o apt. number", "Exclude all PO Boxes"].map((o) => (
+                <div key={o}>{box(o)}</div>
+              ))}
             </div>
-          )}
-          <p className="text-xs text-[#475467]">ⓘ Synced with Phone Number search filter below.</p>
-          <label className="flex items-center gap-2 border-t border-[#EAECF0] pt-3"><input type="checkbox" className={box} /> Email</label>
-        </div>
+            <div className="flex items-center gap-1 border-t border-g-gray-200 pt-4 text-g-gray-600">{box("Calling")}<ContactInfoIcon /></div>
+            {cellPhone && (
+              <div className="flex flex-col gap-2 pl-6">
+                {box("Landline")}
+                {box("Cell Phone")}
+              </div>
+            )}
+            <p className="flex items-center gap-2 text-xs leading-[18px] text-g-gray-600"><ContactInfoIcon />Synced with Phone Number search filter below.</p>
+            <div className="border-t border-g-gray-200 pt-4">{box("Email")}</div>
+          </div>
+        )}
       </div>
     </div>
   );
