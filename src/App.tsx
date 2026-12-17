@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import type { View, UserScenario, ActiveTab, BillingPeriod, SelectedPlanId, ListPurchaseContext } from "./types";
 import { buildListPurchaseContext, resolveScenario } from "./data/searchScenarios";
@@ -40,6 +40,22 @@ import { useMcpAwareness } from "./data/mcpAwareness";
 import SettingsSheet from "./components/mcp/SettingsSheet";
 import { ExportStartedToast, McpWhatsNewCard } from "./components/mcp/McpSurfaces";
 import { WIRELESS_LISTS, type WirelessLicense } from "./data/wireless";
+import type { IntentCrossSellVariant } from "./data/intentCrossSell";
+import { SERVICES_NOTIFICATION_DISMISSAL } from "./data/additionalServices";
+import NewLeadsSettingsModal, { type NewLeadAlertConfig, type NewLeadAlertDraft } from "./components/NewLeadsSettingsModal";
+import PostSaveNextActionsModal, { type PostSaveActionId, type PostSaveListContext } from "./components/PostSaveNextActionsModal";
+import PostSaveActionPlaceholderModal from "./components/PostSaveActionPlaceholderModal";
+import TalkToSalesModal from "./views/pricing/TalkToSalesModal";
+
+/** MIT enhancements · "What would you like to do next?" journey after a save. */
+type PostSaveUiPhase =
+  | "idle"
+  | "card-loading"
+  | "next-actions"
+  | "alert-settings"
+  | "placeholder-email"
+  | "placeholder-direct-mail"
+  | "request-call";
 import { DirectMailView, EmailCampaignView, TasksView } from "./views/wireless/WirelessViews";
 
 function getInitialPrompts(scenario: UserScenario): number {
@@ -176,9 +192,37 @@ export default function App() {
 
   // ── MCP connector awareness (prototype) ──
   const mcp = useMcpAwareness();
+
+  // ── MIT enhancements (Pratik's flows). Off everywhere except the "MIT enhancements" scenarios. ──
+  const [mitOn, setMitOn] = useState(false);
+  /** Checkout add-ons preselected from the Buyer Intent / Purchase Signals card. */
+  const [checkoutInitialAddons, setCheckoutInitialAddons] = useState<{ buyerIntent?: boolean; purchaseSignals?: boolean }>({});
+  useEffect(() => {
+    if (view !== "subscription-checkout") setCheckoutInitialAddons({});
+  }, [view]);
+  const [pendingPostSave, setPendingPostSave] = useState<PostSaveListContext | null>(null);
+  const [postSavePhase, setPostSavePhase] = useState<PostSaveUiPhase>("idle");
+  const [postSaveSelectedAction, setPostSaveSelectedAction] = useState<PostSaveActionId>("export");
+  const [alertSettingsDraft, setAlertSettingsDraft] = useState<NewLeadAlertDraft | null>(null);
+  /** Prototype store for new-lead alert settings keyed by saved-list id. */
+  const [, setListAlertSettings] = useState<Record<string, NewLeadAlertConfig>>({});
+  const finishPostSaveJourney = useCallback(() => {
+    setPostSavePhase("idle");
+    setPendingPostSave(null);
+    setPostSaveSelectedAction("export");
+    setAlertSettingsDraft(null);
+  }, []);
+  function startPostSave(context: PostSaveListContext) {
+    setPendingPostSave(context);
+    setPostSaveSelectedAction("export");
+    setAlertSettingsDraft(null);
+    setPostSavePhase("card-loading");
+  }
+
   const [exportToast, setExportToast] = useState<{ listName: string; records: number } | null>(null);
   const anyOverlayOpen =
-    pricingOpen || mcp.settingsOpen || historyOpen || feedbackModalOpen || creditConfirmOpen || saveListModalOpen || milestoneModalOpen;
+    pricingOpen || mcp.settingsOpen || historyOpen || feedbackModalOpen || creditConfirmOpen || saveListModalOpen || milestoneModalOpen ||
+    postSavePhase !== "idle";
   /** Interruptive surfaces (B spotlight, E slide-in) only on calm pages, never over flows or modals. */
   const awarenessCalm = !anyOverlayOpen && (view === "landing" || view === "saved-lists");
 
@@ -314,6 +358,14 @@ export default function App() {
     setWireless(null);
     setSavedTab("saved");
     setCampaignList(null);
+    setMitOn(false);
+    finishPostSaveJourney();
+  }
+
+  /** MIT scenarios: same account setup, with the MIT surfaces switched on. */
+  function setupMit(s: UserScenario, prompts = getInitialPrompts(s)) {
+    setupAccount(s, prompts);
+    setMitOn(true);
   }
 
   /** Opens a Smart Search conversation on `prompt` (prompt already counted). */
@@ -472,6 +524,31 @@ export default function App() {
       case "wl-6.3":
         setupWireless("active", "tasks");
         return;
+      // ── MIT enhancements ──
+      case "mit-1.1":
+        setupMit("freemium-20", 19);
+        setView("landing");
+        return;
+      case "mit-1.2":
+        try {
+          sessionStorage.removeItem(SERVICES_NOTIFICATION_DISMISSAL.storageKey);
+        } catch {
+          /* storage unavailable */
+        }
+        setupMit("freemium-20", 19);
+        setView("saved-lists");
+        return;
+      case "mit-2.1":
+      case "mit-3.1":
+        setupMit("freemium-20", 19);
+        setLastSearch(SAMPLE_SEARCH);
+        setView("manual-search");
+        return;
+      case "mit-3.2":
+        setupMit("freemium-20", 19);
+        clearSavedListEducation();
+        openResult(SAMPLE_PROMPT, true);
+        return;
       default:
         return;
     }
@@ -547,6 +624,12 @@ export default function App() {
 
   const [justSavedListName, setJustSavedListName] = useState<string | null>(null);
 
+  /** Saving card finished on Saved lists. MIT: the "What next?" pop-up opens now. */
+  const handleSavedListCardComplete = useCallback(() => {
+    setJustSavedListName(null);
+    setPostSavePhase((p) => (p === "card-loading" ? "next-actions" : p));
+  }, []);
+
   function confirmSaveList(name: string) {
     const showEducation = !hasCompletedSavedListEducation();
     setSaveListModalOpen(false);
@@ -554,9 +637,12 @@ export default function App() {
     setJustSavedListName(name);
     // The list joins Saved lists (it shows as "Saving list" first, then as a normal card).
     const sc = resolveScenario(submittedPrompt);
+    const id = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`;
+    // MIT: "What next?" opens once the saving card completes (and after the first-save tour).
+    if (mitOn) startPostSave({ id, name, records: sc.totalMatches, dataset: searchDataset === "consumer" ? "consumer" : "business" });
     setSavedLists((lists) => [
       {
-        id: `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`,
+        id,
         name,
         date: savedListDate(),
         source: "smart",
@@ -624,6 +710,8 @@ export default function App() {
             onSubmit={submitPrompt}
             onManualSearch={() => setView("manual-search")}
             onHistory={() => setHistoryOpen(true)}
+            mit={mitOn}
+            databaseMode={activeTab === "consumer" ? "consumer" : "business"}
           />
         );
 
@@ -646,8 +734,39 @@ export default function App() {
             onBuyList={(term, records) => openListCheckout(listContext("manual-search", term, records, false), "manual-search")}
             onExport={(term, records) => openExport(term, records, "manual-search")}
             contactMethod={wireless ? { cellPhone: wireless === "active" } : undefined}
-            onSaveList={(name, records) => {
+            mit={mitOn}
+            onAddIntentFeature={(feature: IntentCrossSellVariant) => {
+              setCheckoutOrigin({ view: "manual-search", fromPricing: false });
+              setSelectedPlan("pro");
+              setPricingOpen(false);
+              setView("subscription-checkout");
+              setCheckoutInitialAddons({
+                buyerIntent: feature === "buyer-intent",
+                purchaseSignals: feature === "purchase-signals",
+              });
+            }}
+            onSaveList={(name, records, dataset) => {
               const id = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`;
+              if (mitOn) {
+                // MIT: Saved lists with the saving card, then the "What next?" pop-up.
+                setSavedLists((lists) => [
+                  {
+                    id,
+                    name,
+                    date: savedListDate(),
+                    source: "database",
+                    sourceLabel: dataset === "consumer" ? "US Consumers" : "US Businesses",
+                    records,
+                  },
+                  ...lists,
+                ]);
+                setOpenListId(null);
+                setActiveTab(dataset === "consumer" ? "consumer" : "business");
+                setJustSavedListName(name);
+                startPostSave({ id, name, records, dataset });
+                setView("saved-lists");
+                return;
+              }
               setSavedLists((lists) => [
                 { id, name, date: savedListDate(), source: "database", sourceLabel: "US Businesses", records },
                 ...lists,
@@ -666,7 +785,8 @@ export default function App() {
             scenario={scenario}
             onStartAISearch={() => setView("landing")}
             justSavedListName={justSavedListName}
-            onSaveComplete={() => setJustSavedListName(null)}
+            onSaveComplete={handleSavedListCardComplete}
+            mit={mitOn}
             lastSmartPrompt={submittedPrompt}
             lists={savedLists}
             openListId={openListId}
@@ -795,6 +915,7 @@ export default function App() {
             billing={selectedBilling}
             loading={checkoutReloading}
             paymentOption={paymentOption}
+            initialAddons={checkoutInitialAddons}
             onBack={backFromCheckout}
             onComplete={({ billing, monthlyCredits }) => {
               setView(checkoutOrigin.view);
@@ -1031,6 +1152,78 @@ export default function App() {
       {saveCoachOpen && (
         <SaveListEducationTour onComplete={completeSavedListEducation} />
       )}
+
+      {/* MIT · "What next?" waits for the first-save tour, so the two never overlap. */}
+      {postSavePhase === "next-actions" && pendingPostSave && !saveCoachOpen ? (
+        <PostSaveNextActionsModal
+          list={pendingPostSave}
+          initialSelected={postSaveSelectedAction}
+          onSkip={() => finishPostSaveJourney()}
+          onProceed={async (action) => {
+            setPostSaveSelectedAction(action);
+            // Brief prepare state so Proceed can show loading without duplicate launches.
+            await new Promise((res) => window.setTimeout(res, 280));
+            const list = pendingPostSave;
+            switch (action) {
+              case "export":
+                finishPostSaveJourney();
+                openExport(list.name, list.records, "saved-lists");
+                return;
+              case "email":
+                setPostSavePhase("placeholder-email");
+                return;
+              case "direct-mail":
+                setPostSavePhase("placeholder-direct-mail");
+                return;
+              case "request-call":
+                setPostSavePhase("request-call");
+                return;
+              case "alerts":
+                setPostSavePhase("alert-settings");
+                return;
+            }
+          }}
+        />
+      ) : null}
+
+      {postSavePhase === "alert-settings" && pendingPostSave ? (
+        <NewLeadsSettingsModal
+          listName={pendingPostSave.name}
+          initialMode={alertSettingsDraft?.mode ?? "automatic"}
+          initialEmails={alertSettingsDraft?.emails ?? []}
+          initialDraftEmail={alertSettingsDraft?.draftEmail ?? ""}
+          onBack={(draft) => {
+            setAlertSettingsDraft(draft);
+            setPostSaveSelectedAction("alerts");
+            setPostSavePhase("next-actions");
+          }}
+          onCancel={() => finishPostSaveJourney()}
+          onSave={async (config) => {
+            await new Promise((res) => window.setTimeout(res, 700));
+            const list = pendingPostSave;
+            if (config.mode === "off") {
+              finishPostSaveJourney();
+              return;
+            }
+            setListAlertSettings((prev) => ({ ...prev, [list.id]: config }));
+            setToast({ message: `New-lead alerts are on for “${list.name}”.`, type: "success" });
+            finishPostSaveJourney();
+          }}
+        />
+      ) : null}
+
+      {(postSavePhase === "placeholder-email" || postSavePhase === "placeholder-direct-mail") && pendingPostSave ? (
+        <PostSaveActionPlaceholderModal
+          title={postSavePhase === "placeholder-email" ? "Create email campaign" : "Create direct mail campaign"}
+          listName={pendingPostSave.name}
+          destination={postSavePhase === "placeholder-email" ? "Email campaigns" : "Direct mail campaign creation"}
+          onClose={() => finishPostSaveJourney()}
+        />
+      ) : null}
+
+      {postSavePhase === "request-call" && pendingPostSave ? (
+        <TalkToSalesModal topic="general" onClose={() => finishPostSaveJourney()} />
+      ) : null}
 
       {creditEducationOpen && (
         <CreditBalanceEducationTour onComplete={() => setCreditEducationOpen(false)} />

@@ -18,6 +18,8 @@ interface SubscriptionCheckoutViewProps {
   loading?: boolean;
   /** Payment plan box treatment of the upfront benefit (Figma section 14): A banner · C ticket footer (default) · D best value. */
   paymentOption?: "a" | "c" | "d";
+  /** Preselect Additional features checkboxes (Buyer Intent / Purchase Signals cross-sell). */
+  initialAddons?: { buyerIntent?: boolean; purchaseSignals?: boolean };
 }
 
 const BONUS_TOOLTIP = "One-time bonus when you pay upfront for 12 months. Not added when your plan renews monthly.";
@@ -181,6 +183,7 @@ export default function SubscriptionCheckoutView({
   onComplete,
   loading = false,
   paymentOption = "a",
+  initialAddons,
 }: SubscriptionCheckoutViewProps) {
   const plan = PLANS.find((p) => p.id === planId)!;
   const meta = PLAN_META[planId];
@@ -194,8 +197,12 @@ export default function SubscriptionCheckoutView({
   }, [planId]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Pro / Team (plans that include credits) get the bonus on annual billing. */
   const hasBonus = ANNUAL_BONUS > 0 && meta.includedCredits > 0;
-  const [buyerIntent, setBuyerIntent] = useState(false);
-  const [purchaseSignals, setPurchaseSignals] = useState(false);
+  const [buyerIntent, setBuyerIntent] = useState(Boolean(initialAddons?.buyerIntent));
+  const [purchaseSignals, setPurchaseSignals] = useState(Boolean(initialAddons?.purchaseSignals));
+  useEffect(() => {
+    setBuyerIntent(Boolean(initialAddons?.buyerIntent));
+    setPurchaseSignals(Boolean(initialAddons?.purchaseSignals));
+  }, [initialAddons?.buyerIntent, initialAddons?.purchaseSignals]);
   const [termsAgreed, setTermsAgreed] = useState(true);
   const [billingMatch, setBillingMatch] = useState(true);
 

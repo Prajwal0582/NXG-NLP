@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { UserScenario } from "../types";
 import { resolveScenario } from "../data/searchScenarios";
 
@@ -10,6 +10,12 @@ import PageBanner from "../components/PageBanner";
 import AiIcon from "../components/AiIcon";
 import sparkle12 from "../assets/icon-sparkle-12.svg";
 import { McpSavedListsBanner } from "../components/mcp/McpSurfaces";
+import SavedListsServicesNotification from "../components/SavedListsServicesNotification";
+import AdditionalServicesDrawer from "../components/AdditionalServicesDrawer";
+import {
+  dismissServicesNotification,
+  isServicesNotificationDismissed,
+} from "../data/additionalServices";
 
 interface SavedListsViewProps {
   scenario: UserScenario;
@@ -30,6 +36,8 @@ interface SavedListsViewProps {
   /** Wireless license expiry scenarios only (consumer lists, Figma KLlasWhO7YkfJWYcDCLKR6). */
   wireless?: { license: WirelessLicense; onCreateEmailCampaign: (list: SavedList) => void };
   initialTab?: "saved" | "assigned";
+  /** MIT enhancements scenarios only: Additional services banner + drawer. */
+  mit?: boolean;
 }
 
 interface WirelessCardProps {
@@ -918,10 +926,14 @@ export default function SavedListsView({
   onSaveComplete,
   wireless,
   initialTab = "saved",
+  mit = false,
 }: SavedListsViewProps) {
   const [activeTab, setActiveTab] = useState<"saved" | "assigned">(initialTab);
   useEffect(() => setActiveTab(initialTab), [initialTab]);
   const [expiredDialog, setExpiredDialog] = useState(false);
+  const [servicesNotifDismissed, setServicesNotifDismissed] = useState(() => isServicesNotificationDismissed());
+  const [servicesDrawerOpen, setServicesDrawerOpen] = useState(false);
+  const exploreTriggerRef = useRef<HTMLElement | null>(null);
   const [criteriaList, setCriteriaList] = useState<SavedList | null>(null);
   const wirelessCard = (card: SavedList): WirelessCardProps | undefined =>
     wireless && {
@@ -1063,6 +1075,23 @@ export default function SavedListsView({
             </div>
           </div>
 
+          {/* MIT · Additional services notification — Saved lists tab only */}
+          {mit && activeTab === "saved" && !servicesNotifDismissed ? (
+            <div className="mb-1 mt-1">
+              <SavedListsServicesNotification
+                listCount={lists.length}
+                onExplore={(el) => {
+                  exploreTriggerRef.current = el;
+                  setServicesDrawerOpen(true);
+                }}
+                onDismiss={() => {
+                  dismissServicesNotification();
+                  setServicesNotifDismissed(true);
+                }}
+              />
+            </div>
+          ) : null}
+
           {/* Cards grid */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {wireless && activeTab === "assigned" ? (
@@ -1089,6 +1118,19 @@ export default function SavedListsView({
           {criteriaList && <CriteriaDialog list={criteriaList} onClose={() => setCriteriaList(null)} />}
         </div>
       </div>
+
+      {servicesDrawerOpen ? (
+        <AdditionalServicesDrawer
+          listCount={lists.length}
+          onClose={() => {
+            setServicesDrawerOpen(false);
+            requestAnimationFrame(() => {
+              exploreTriggerRef.current?.focus?.();
+              exploreTriggerRef.current = null;
+            });
+          }}
+        />
+      ) : null}
     </div>
   );
 }

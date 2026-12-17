@@ -6,6 +6,9 @@ import SmartSearchInput from "../components/SmartSearchInput";
 import AiIcon from "../components/AiIcon";
 import { InputFootnote } from "../components/SmartSearchParts";
 import { useIsMobile } from "../hooks/useMedia";
+import AdditionalServicesPanel from "../components/AdditionalServicesPanel";
+import AdditionalServicesContactModal from "../components/AdditionalServicesContactModal";
+import type { ServiceInterestId } from "../data/additionalServices";
 
 interface LandingViewProps {
   scenario: UserScenario;
@@ -15,6 +18,10 @@ interface LandingViewProps {
   onSubmit: (prompt: string) => void;
   onManualSearch: () => void;
   onHistory: () => void;
+  /** MIT enhancements scenarios only: Additional services cards below the search. */
+  mit?: boolean;
+  /** Business / Consumer nav mode — passed into services contact context. */
+  databaseMode?: "business" | "consumer";
 }
 
 
@@ -49,8 +56,27 @@ export default function LandingView({
   onSubmit,
   onManualSearch,
   onHistory,
+  mit = false,
+  databaseMode = "business",
 }: LandingViewProps) {
   const [input, setInput] = useState("");
+  const [contactOpen, setContactOpen] = useState(false);
+  const [preselectedInterests, setPreselectedInterests] = useState<ServiceInterestId[]>([]);
+  const contactTriggerRef = useRef<HTMLElement | null>(null);
+
+  function openServicesContact(payload: { interests: ServiceInterestId[]; triggerEl: HTMLElement | null }) {
+    contactTriggerRef.current = payload.triggerEl;
+    setPreselectedInterests(payload.interests);
+    setContactOpen(true);
+  }
+
+  function closeServicesContact() {
+    setContactOpen(false);
+    requestAnimationFrame(() => {
+      contactTriggerRef.current?.focus?.();
+      contactTriggerRef.current = null;
+    });
+  }
   const inputRef = useRef<HTMLInputElement>(null);
   // Even when the free allowance is used up, the composer and suggestion chips
   // stay live so a click/submit still routes to the chat, where the upgrade
@@ -117,6 +143,24 @@ export default function LandingView({
     </button>
   );
 
+  const servicesPanel = mit ? (
+    <AdditionalServicesPanel
+      databaseMode={databaseMode}
+      currentSearchPresent={input.trim().length > 0}
+      onRequestCall={({ interests, triggerEl }) => openServicesContact({ interests, triggerEl })}
+    />
+  ) : null;
+
+  const contactModal = mit && contactOpen ? (
+    <AdditionalServicesContactModal
+      databaseMode={databaseMode}
+      currentSearchPresent={input.trim().length > 0}
+      currentSearch={input.trim() || undefined}
+      initialInterests={preselectedInterests}
+      onClose={closeServicesContact}
+    />
+  ) : null;
+
   // Mobile 375: chat-first — Manual Search + History top-right, greeting + intro + chips, input docked (read-me).
   if (isMobile) {
     return (
@@ -125,7 +169,7 @@ export default function LandingView({
           {manualButton}
           {historyButton}
         </div>
-        <div className="flex min-h-0 flex-1 flex-col justify-center overflow-y-auto px-4 py-6">
+        <div className={`flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6 ${mit ? "" : "justify-center"}`}>
           <div className="flex flex-col gap-3">
             {greeting}
             <h1 className="text-[24px] font-semibold leading-8 text-g-gray-800">Who are you looking for today?</h1>
@@ -135,6 +179,7 @@ export default function LandingView({
             </p>
             <div className="mt-1 flex flex-col items-start gap-2">{CHIPS.map((c) => chipButton(c, true))}</div>
           </div>
+          {mit && <div className="mt-8 pb-4">{servicesPanel}</div>}
         </div>
         <div className="shrink-0 border-t border-g-gray-200 bg-white px-4 pb-2.5 pt-4 shadow-[0px_-4px_10px_rgba(0,0,0,0.07)]">
           <div className="flex flex-col gap-2.5">
@@ -148,6 +193,7 @@ export default function LandingView({
             <InputFootnote />
           </div>
         </div>
+        {contactModal}
       </div>
     );
   }
@@ -162,8 +208,14 @@ export default function LandingView({
         <McpSavedListsBanner placement="search-home" className="" />
       </div>
 
-      <div className="flex flex-1 flex-col items-center justify-center px-6 pb-24">
-        <div className="flex w-full max-w-[1061px] flex-col items-center gap-6">
+      <div
+        className={
+          mit
+            ? "flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-6 pb-16 pt-8"
+            : "flex flex-1 flex-col items-center justify-center px-6 pb-24"
+        }
+      >
+        <div className={`flex w-full max-w-[1061px] flex-col items-center gap-6 ${mit ? "pt-[88px] sm:pt-[104px]" : ""}`}>
           <div className="flex flex-col items-center gap-[11px] text-center font-semibold leading-8">
             {greeting}
             <h1 className="text-[32px] text-g-gray-800">Who are you looking for today?</h1>
@@ -201,7 +253,11 @@ export default function LandingView({
             </div>
           </div>
         </div>
+
+        {/* MIT · Secondary services — wider, shifted lower so NLP remains the hero */}
+        {mit && <div className="mt-[132px] w-full max-w-[1280px] pb-4 sm:mt-[140px]">{servicesPanel}</div>}
       </div>
+      {contactModal}
     </div>
   );
 }

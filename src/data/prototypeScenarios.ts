@@ -4,6 +4,7 @@
  *  - NLP: NXG v1.5 › "🎉 Final Delivery" (sections 02–10)
  *  - Pricing: Genie (Tiger team) › "Pricing - Delivery 🚚 2" (flows S1–S6)
  *  - Wireless license: file KLlasWhO7YkfJWYcDCLKR6 › "Wireless expiry.." (steps 1.1–6.4)
+ *  - MIT enhancements: Pratik's flows (prototypes/mit-enhancements), rebuilt in house style
  * `ready: false` items are listed but not wired yet (shown as "Soon").
  */
 
@@ -47,7 +48,12 @@ export type ScenarioJumpId =
   | "wl-5.3"
   | "wl-6.1"
   | "wl-6.3"
-  | "wl-6.4";
+  | "wl-6.4"
+  | "mit-1.1"
+  | "mit-1.2"
+  | "mit-2.1"
+  | "mit-3.1"
+  | "mit-3.2";
 
 export interface ScenarioItem {
   id: ScenarioJumpId;
@@ -127,6 +133,16 @@ export const SCENARIO_GROUPS: ScenarioGroup[] = [
       { id: "wl-6.1", code: "6.1", label: "Renewed — Saved lists", hint: "Everything back; Assigned leads tab is 6.2", ready: true },
       { id: "wl-6.3", code: "6.3", label: "Renewed — Tasks", hint: "All rows open again", ready: true },
       { id: "wl-6.4", code: "6.4", label: "Renewed — Contact Method", hint: "Landline and Cell Phone under Calling", ready: true },
+    ],
+  },
+  {
+    title: "MIT enhancements",
+    items: [
+      { id: "mit-1.1", code: "M1", label: "Additional services — Smart Search home", hint: "Freemium home with service cards; request a call", ready: true },
+      { id: "mit-1.2", code: "M1b", label: "Additional services — Saved lists banner", hint: "Banner on Saved lists → services drawer", ready: true },
+      { id: "mit-2.1", code: "M2", label: "Buyer Intent card — Manual Search results", hint: "Freemium, Restaurants search run; card → details → Pro checkout", ready: true },
+      { id: "mit-3.1", code: "M3a", label: "What next? — after Manual Search save", hint: "Results ready; use Save list", ready: true },
+      { id: "mit-3.2", code: "M3b", label: "What next? — after Smart Search save", hint: "A result is open; use Save list (first save: tour, then pop-up)", ready: true },
     ],
   },
 ];

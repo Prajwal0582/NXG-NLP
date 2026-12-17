@@ -36,7 +36,7 @@ export default function TalkToSalesModal({
   return (
     <div
       data-sales-modal
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+      className="fixed inset-0 z-[96] flex items-center justify-center bg-black/40 px-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

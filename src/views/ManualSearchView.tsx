@@ -1,7 +1,18 @@
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import emptyIllustration from "../assets/manual-search-empty.png";
 import PageBanner from "../components/PageBanner";
 import SaveListModal from "../components/SaveListModal";
+import IntentCrossSellCard from "../components/IntentCrossSellCard";
+import IntentDetailsModal from "../components/IntentDetailsModal";
+import {
+  analyticsFeature,
+  deriveMatchedSignalCount,
+  isEligibleForIntentCrossSell,
+  trackIntentCrossSell,
+  variantForDatabase,
+  type IntentDatabase,
+  type IntentCrossSellVariant,
+} from "../data/intentCrossSell";
 
 /** The last search, kept in App so Export configuration / checkout can come back to the results. */
 export interface SearchSnapshot {
@@ -22,7 +33,11 @@ interface ManualSearchViewProps {
   onSeeOptions: (term: string, records: number) => void;
   onBuyList: (term: string, records: number) => void;
   onExport: (term: string, records: number) => void;
-  onSaveList: (name: string, records: number) => void;
+  onSaveList: (name: string, records: number, dataset: IntentDatabase) => void;
+  /** MIT enhancements scenarios only: Buyer Intent / Purchase Signals card on results. */
+  mit?: boolean;
+  /** MIT · details pop-up primary CTA → subscription checkout with the add-on preselected. */
+  onAddIntentFeature?: (feature: IntentCrossSellVariant) => void;
   /**
    * Wireless license expiry (Figma 4.1 / 6.4): the Contact Method filter opens expanded.
    * Cell Phone shows under Calling only while the Wireless license is active; Landline always stays.
@@ -452,7 +467,14 @@ export default function ManualSearchView({
   onExport,
   onSaveList,
   contactMethod,
+  mit = false,
+  onAddIntentFeature,
 }: ManualSearchViewProps) {
+  const [dataset, setDataset] = useState<IntentDatabase>("business");
+  const [intentModalOpen, setIntentModalOpen] = useState(false);
+  /** Dismissal keyed by dataset + search term so a new search can show the card again. */
+  const [dismissedSearchKey, setDismissedSearchKey] = useState<string | null>(null);
+  const impressedKeyRef = useRef<string | null>(null);
   const [phase, setPhase] = useState<Phase>(initialSearch ? "results" : "idle");
   const [query, setQuery] = useState(initialSearch?.term ?? "");
   const [location, setLocation] = useState("");
@@ -472,6 +494,50 @@ export default function ManualSearchView({
       : phase === "results"
         ? RESULT_STATS
         : IDLE_STATS;
+
+  const activeTerm = (phase === "results" || phase === "loading" ? query : "").trim();
+  const searchContextKey = `${dataset}|${activeTerm.toLowerCase()}|${location.trim().toLowerCase()}`;
+  const intentVariant = variantForDatabase(dataset);
+  const matchedCount =
+    phase === "results" ? deriveMatchedSignalCount(RESULT_COUNT, searchContextKey, intentVariant) : null;
+  const showIntentCard =
+    mit &&
+    isEligibleForIntentCrossSell({
+      isFreemium,
+      hasResults: phase === "results",
+      totalCount: RESULT_COUNT,
+      variant: intentVariant,
+      dismissed: dismissedSearchKey === searchContextKey,
+      isLoading: phase === "loading",
+    });
+  const eventProps = useMemo(
+    () => ({
+      feature: analyticsFeature(intentVariant),
+      database: dataset,
+      total_result_count: RESULT_COUNT,
+      matched_signal_count: matchedCount,
+      search_context: searchContextKey,
+    }),
+    [intentVariant, dataset, matchedCount, searchContextKey],
+  );
+
+  useEffect(() => {
+    if (!showIntentCard) return;
+    if (impressedKeyRef.current === searchContextKey) return;
+    impressedKeyRef.current = searchContextKey;
+    trackIntentCrossSell("intent_cross_sell_impression", eventProps);
+  }, [showIntentCard, searchContextKey, eventProps]);
+
+  function handleDatasetChange(next: IntentDatabase) {
+    if (next === dataset) return;
+    setDataset(next);
+    setIntentModalOpen(false);
+    // Switching Business ↔ Consumer is a meaningfully new search context.
+    if (phase === "results" && query.trim()) {
+      setPhase("loading");
+      window.setTimeout(() => setPhase("results"), 700);
+    }
+  }
 
   useEffect(() => {
     function onDocClick(e: MouseEvent) {
@@ -578,7 +644,14 @@ export default function ManualSearchView({
           <div className="relative mb-2 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
             <div className="relative shrink-0">
               <select
-                defaultValue="US Businesses"
+                {...(mit
+                  ? {
+                      value: dataset === "consumer" ? "US Consumers" : "US Businesses",
+                      onChange: (e: React.ChangeEvent<HTMLSelectElement>) =>
+                        handleDatasetChange(e.target.value === "US Consumers" ? "consumer" : "business"),
+                    }
+                  : { defaultValue: "US Businesses" })}
+                aria-label="Database"
                 className="h-10 w-full appearance-none cursor-pointer rounded-lg border border-[#D0D5DD] bg-white py-0 pl-3 pr-8 text-sm font-medium text-[#344054] hover:bg-[#F9FAFB] focus:border-[#016DEE] focus:outline-none focus:ring-1 focus:ring-[#016DEE]"
               >
                 <option>US Businesses</option>
@@ -764,6 +837,24 @@ export default function ManualSearchView({
               detailLink={phase === "results"}
             />
           </div>
+
+          {/* MIT · Buyer Intent / Purchase Signals contextual cross-sell */}
+          {showIntentCard ? (
+            <IntentCrossSellCard
+              variant={intentVariant}
+              totalCount={RESULT_COUNT}
+              matchedCount={matchedCount}
+              onLearnMore={() => {
+                trackIntentCrossSell("intent_cross_sell_opened", eventProps);
+                setIntentModalOpen(true);
+              }}
+              onDismiss={() => {
+                trackIntentCrossSell("intent_cross_sell_dismissed", eventProps);
+                setDismissedSearchKey(searchContextKey);
+                setIntentModalOpen(false);
+              }}
+            />
+          ) : null}
 
           {/* Idle empty state */}
           {phase === "idle" || phase === "suggesting" ? (
@@ -980,15 +1071,33 @@ export default function ManualSearchView({
 
       {saveOpen ? (
         <SaveListModal
-          searchDataset="business"
-          navDataset="business"
+          searchDataset={dataset}
+          navDataset={dataset}
           isFirstSave={false}
           defaultName={query}
           onConfirm={(name) => {
             setSaveOpen(false);
-            onSaveList(name, RESULT_COUNT);
+            onSaveList(name, RESULT_COUNT, dataset);
           }}
           onCancel={() => setSaveOpen(false)}
+        />
+      ) : null}
+
+      {mit ? (
+        <IntentDetailsModal
+          variant={intentVariant}
+          totalCount={RESULT_COUNT}
+          matchedCount={matchedCount}
+          open={intentModalOpen}
+          onClose={() => {
+            trackIntentCrossSell("intent_cross_sell_not_now", eventProps);
+            setIntentModalOpen(false);
+          }}
+          onAddFeature={() => {
+            trackIntentCrossSell("intent_cross_sell_add_selected", eventProps);
+            setIntentModalOpen(false);
+            onAddIntentFeature?.(intentVariant);
+          }}
         />
       ) : null}
     </div>
