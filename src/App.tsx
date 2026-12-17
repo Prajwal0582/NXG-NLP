@@ -46,7 +46,6 @@ import type { IntentCrossSellVariant } from "./data/intentCrossSell";
 import { SERVICES_NOTIFICATION_DISMISSAL } from "./data/additionalServices";
 import NewLeadsSettingsModal, { type NewLeadAlertConfig, type NewLeadAlertDraft } from "./components/NewLeadsSettingsModal";
 import PostSaveNextActionsModal, { type PostSaveActionId, type PostSaveListContext } from "./components/PostSaveNextActionsModal";
-import PostSaveActionPlaceholderModal from "./components/PostSaveActionPlaceholderModal";
 import TalkToSalesModal from "./views/pricing/TalkToSalesModal";
 
 /** MIT enhancements · "What would you like to do next?" journey after a save. */
@@ -55,8 +54,6 @@ type PostSaveUiPhase =
   | "card-loading"
   | "next-actions"
   | "alert-settings"
-  | "placeholder-email"
-  | "placeholder-direct-mail"
   | "request-call";
 import { DirectMailView, EmailCampaignView, TasksView } from "./views/wireless/WirelessViews";
 import MoveUserView, { type MoveUserStart } from "./views/MoveUserView";
@@ -869,7 +866,14 @@ export default function App() {
         );
 
       case "direct-mail":
-        return <DirectMailView lists={savedLists} onBack={() => setView("saved-lists")} />;
+        return (
+          <DirectMailView
+            key={campaignList?.id ?? "new"}
+            lists={savedLists}
+            initialList={campaignList}
+            onBack={() => { setCampaignList(null); setView("saved-lists"); }}
+          />
+        );
 
       case "export-config":
         return (
@@ -1233,10 +1237,10 @@ export default function App() {
                 openExport(list.name, list.records, "saved-lists");
                 return;
               case "email":
-                setPostSavePhase("placeholder-email");
-                return;
               case "direct-mail":
-                setPostSavePhase("placeholder-direct-mail");
+                finishPostSaveJourney();
+                setCampaignList(savedLists.find((l) => l.id === list.id) ?? null);
+                setView(action === "email" ? "email-campaign" : "direct-mail");
                 return;
               case "request-call":
                 setPostSavePhase("request-call");
@@ -1272,15 +1276,6 @@ export default function App() {
             setToast({ message: `New-lead alerts are on for “${list.name}”.`, type: "success" });
             finishPostSaveJourney();
           }}
-        />
-      ) : null}
-
-      {(postSavePhase === "placeholder-email" || postSavePhase === "placeholder-direct-mail") && pendingPostSave ? (
-        <PostSaveActionPlaceholderModal
-          title={postSavePhase === "placeholder-email" ? "Create email campaign" : "Create direct mail campaign"}
-          listName={pendingPostSave.name}
-          destination={postSavePhase === "placeholder-email" ? "Email campaigns" : "Direct mail campaign creation"}
-          onClose={() => finishPostSaveJourney()}
         />
       ) : null}
 

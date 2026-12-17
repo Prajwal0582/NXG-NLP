@@ -290,7 +290,7 @@ export default function Sidebar({
           const isActive =
             (item.id === "search" && isSearchActive) ||
             (item.id === "saved-lists" && isListActive) ||
-            (item.view !== null && CAMPAIGN_VIEWS[item.id] === item.view && currentView === item.view);
+            CAMPAIGN_VIEWS[item.id] === currentView;
           const isSearchItem = item.id === "search";
           return (
             <button

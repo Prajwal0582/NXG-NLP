@@ -30,9 +30,3 @@ export function IntentFeatureChip({ label }: { label: string }) {
   );
 }
 
-export const INTENT_ADDON_COLORS = {
-  solid: ADDON_PURPLE,
-  tint: "#F8F7FF",
-  border: "#E3DFFE",
-  chipText: ADDON_CHIP_TEXT,
-} as const;

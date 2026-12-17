@@ -224,13 +224,13 @@ export function EmailCampaignView({
         {added ? (
           <>
             <div>
-              <RemovableChip tone="blue" label={`${added.name} (${emails} Emails)`} onRemove={() => { setAdded(null); setPicking(true); }} />
+              <RemovableChip tone="blue" label={`${added.name} (${emails.toLocaleString()} Emails)`} onRemove={() => { setAdded(null); setPicking(true); }} />
             </div>
             <div className="flex flex-col gap-4 rounded-lg border border-g-gray-200 p-4">
               <div className="flex items-center justify-between">
                 <p className="flex items-center gap-2 text-base font-medium leading-6 text-g-gray-800">
                   Send to
-                  <span className="flex h-6 items-center rounded-2xl bg-g-gray-100 px-2 text-xs font-medium text-g-gray-600">{emails} Emails</span>
+                  <span className="flex h-6 items-center rounded-2xl bg-g-gray-100 px-2 text-xs font-medium text-g-gray-600">{emails.toLocaleString()} Emails</span>
                 </p>
                 <EditLink />
               </div>
@@ -269,9 +269,9 @@ export function EmailCampaignView({
 
 // ─── Direct mail ────────────────────────────────────────────────────────────
 
-export function DirectMailView({ lists, onBack }: { lists: SavedList[]; onBack: () => void }) {
-  const [added, setAdded] = useState<SavedList | null>(null);
-  const [picking, setPicking] = useState(true);
+export function DirectMailView({ lists, initialList = null, onBack }: { lists: SavedList[]; initialList?: SavedList | null; onBack: () => void }) {
+  const [added, setAdded] = useState<SavedList | null>(initialList);
+  const [picking, setPicking] = useState(!initialList);
   return (
     <div className="h-full overflow-y-auto px-4 pt-6 pb-10 sm:px-8">
       <BackTitle title="Untitled campaign" subtitle="Manage your direct mail name here" onBack={onBack} />
