@@ -55,8 +55,8 @@ export default function ScenarioFab({ current, onJump, designOptions }: Scenario
   }, [query]);
 
   function jump(id: ScenarioJumpId) {
-    setOpen(false);
-    setQuery("");
+    // Stays open so reviewers can step through scenarios. On a phone it covers the screen, so it closes.
+    if (window.matchMedia("(max-width: 639px)").matches) setOpen(false);
     onJump(id);
   }
 

@@ -1091,7 +1091,9 @@ export default function App() {
     );
   }
 
+  // Scenarios button sits second here and above, so its panel stays open when moving between the two.
   return (
+    <>
     <div className="flex h-screen w-full overflow-hidden bg-white">
       {/* Desktop: fixed sidebar. Tablet / mobile: slide-in drawer from the hamburger (read-me, responsive rules). */}
       <div className="hidden h-full lg:flex">{renderSidebar(false)}</div>
@@ -1388,7 +1390,8 @@ export default function App() {
       )}
       {exportToast && <ExportStartedToast {...exportToast} onClose={() => setExportToast(null)} />}
       <McpWhatsNewCard suppressed={!awarenessCalm} />
-      {fabElement}
     </div>
+    {fabElement}
+    </>
   );
 }
