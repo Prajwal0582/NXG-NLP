@@ -275,11 +275,17 @@ export default function SubscriptionCheckoutView({
       <Sk w={130} h={32} />
     </div>
   ) : (
-    <div className="flex w-full flex-wrap items-center justify-center gap-5">
-      <p className="flex items-end tracking-tight text-[#1D2939] line-through decoration-solid">
-        <span className="text-[12px] font-semibold leading-[44px]">$</span>
-        <span className="text-base font-medium leading-6 self-center tabular-nums">{annualCardList.toLocaleString("en-US")}</span>
-      </p>
+    <div className="flex w-full flex-wrap items-center justify-center gap-3">
+      <div className="flex flex-col items-center">
+        {/* Always on the annual card, selected or not. Same saving and green tag as the Pricing page. */}
+        <span className="flex h-5 items-center whitespace-nowrap rounded-md bg-[#0D7867] px-1.5 text-xs font-semibold leading-[18px] text-white">
+          Save 17%
+        </span>
+        <p className="flex items-baseline tracking-tight text-[#1D2939] line-through decoration-solid">
+          <span className="text-[12px] font-semibold leading-6">$</span>
+          <span className="text-base font-medium leading-6 tabular-nums">{annualCardList.toLocaleString("en-US")}</span>
+        </p>
+      </div>
       <p className="flex items-start tracking-tight text-[#1D2939]">
         <span className="text-[23px] font-semibold leading-[44px]">$</span>
         <span className="text-[36px] font-semibold leading-[44px] tabular-nums">{annualCardPay.toLocaleString("en-US")}</span>
@@ -394,7 +400,7 @@ export default function SubscriptionCheckoutView({
 
   const billingCards = (
     <>
-      <div className={`flex flex-col gap-2 sm:flex-row sm:items-stretch ${paymentOption === "d" ? "pt-2" : ""}`}>
+      <div className={`flex flex-col gap-2 sm:grid sm:grid-cols-2 sm:items-stretch ${paymentOption === "d" ? "pt-2" : ""}`}>
         {monthlyCard}
         {annualCard}
       </div>
