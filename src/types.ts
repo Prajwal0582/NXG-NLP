@@ -10,6 +10,8 @@ export type View =
   | 'plans'
   | 'subscription-checkout'
   | 'admin'
+  /** Admin › Accounts, where Admin opens. */
+  | 'admin-accounts'
   | 'export-config'
   /** Wireless license expiry scenarios only. */
   | 'tasks'

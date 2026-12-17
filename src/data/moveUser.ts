@@ -35,7 +35,7 @@ export interface DestinationAccount {
 /** Draft copy, PRD 5.4 wording. Listed for review in knowledge/move-user.md. */
 export const BLOCK = {
   notFreemium: "The source account is not a Freemium account. Only Freemium → Subscription moves are supported.",
-  inAnotherMove: "This user is already included in another move (MR-20261216-0042).",
+  inAnotherMove: (id: string) => `This user is already included in another move (${id}).`,
   processing: "This user has a purchase or export currently being processed. Try again when it has finished.",
   sourceMaintenance: "The source account is currently in maintenance mode.",
   destNotActiveSub: "The destination must be an active Subscription account.",
@@ -49,18 +49,32 @@ export const MOVE_USERS: MoveCandidate[] = [
   // Same email, different username: why search is by username (PRD 5.2).
   { username: "jsmith.realty", name: "John Smith", email: "john.smith@gmail.com", account: "J Smith Realty", accountType: "Freemium", data: { saved: 2, imported: 1, purchased: 0, exports: 1 } },
   { username: "mlopez22", name: "Maria Lopez", email: "maria.lopez@outlook.com", account: "Maria Lopez", accountType: "Freemium", data: { saved: 3, imported: null, purchased: 1, exports: 2 }, block: BLOCK.processing },
-  { username: "akhan.sales", name: "Aisha Khan", email: "aisha.khan@gmail.com", account: "Aisha Khan", accountType: "Freemium", data: { saved: 4, imported: null, purchased: 0, exports: 3 }, block: BLOCK.inAnotherMove },
+  { username: "akhan.sales", name: "Aisha Khan", email: "aisha.khan@gmail.com", account: "Aisha Khan", accountType: "Freemium", data: { saved: 4, imported: null, purchased: 0, exports: 3 } },
   { username: "rgreen", name: "Ryan Green", email: "ryan.green@yahoo.com", account: "Ryan Green", accountType: "Freemium", data: { saved: 1, imported: null, purchased: 0, exports: 0 }, block: BLOCK.sourceMaintenance },
-  { username: "tpatel", name: "Tara Patel", email: "tara.patel@smarthealth.com", account: "Smart Health", accountType: "Subscription", data: { saved: 9, imported: 2, purchased: 3, exports: 7 }, block: BLOCK.notFreemium },
+  { username: "tpatel", name: "Tara Patel", email: "tara.patel@smarthealth.com", account: "Smart Health", accountType: "Subscription", data: { saved: 9, imported: 2, purchased: 3, exports: 7 } },
 ];
 
 export const DESTINATIONS: DestinationAccount[] = [
-  { name: "X Company", id: "100318", type: "Subscription", active: true, sharing: "Share None" },
-  { name: "Smart Health", id: "100245", type: "Subscription", active: true, sharing: "Share All", members: ["tpatel"] },
-  { name: "Northwind Insurance", id: "100422", type: "Subscription", active: false, sharing: "Share None" },
-  { name: "Blue Ridge Realty", id: "100630", type: "Subscription", active: true, sharing: "Share None", maintenance: true },
-  { name: "Maria Lopez", id: "100511", type: "Freemium", active: true, sharing: "Share None" },
+  { name: "X Company", id: "25910318", type: "Subscription", active: true, sharing: "Share None" },
+  { name: "Smart Health", id: "25910245", type: "Subscription", active: true, sharing: "Share All", members: ["tpatel"] },
+  { name: "Northwind Insurance", id: "25910422", type: "Subscription", active: false, sharing: "Share None" },
+  { name: "Blue Ridge Realty", id: "25910630", type: "Subscription", active: true, sharing: "Share None", maintenance: true },
+  { name: "Maria Lopez", id: "25910511", type: "Freemium", active: true, sharing: "Share None" },
 ];
+
+/** Why this user can't be moved, if anything (PRD 5.4). `history` adds moves made in this session. */
+export function userBlock(user: MoveCandidate, history: MoveRecord[]): string | undefined {
+  if (user.accountType !== "Freemium") return BLOCK.notFreemium;
+  const open = history.find((r) => r.username === user.username && r.status === "In Progress");
+  if (open) return BLOCK.inAnotherMove(open.id);
+  return user.block;
+}
+
+/** The user as they are now: after a completed move they sit in the destination account. */
+export function currentUser(user: MoveCandidate, history: MoveRecord[]): MoveCandidate {
+  const done = history.find((r) => r.username === user.username && r.status === "Completed");
+  return done ? { ...user, account: done.destination, accountType: "Subscription" } : user;
+}
 
 /** Destination role (PRD 5.3.5). Role names to confirm. */
 export const ROLES = ["User", "Admin"];
@@ -73,22 +87,7 @@ export function destinationBlock(user: MoveCandidate, dest: DestinationAccount):
   return undefined;
 }
 
-/** PRD 5.6 — move execution steps, shown as progress. */
-export const MOVE_STEPS = [
-  "Move request created",
-  "Source and destination accounts placed in maintenance mode",
-  "Login and profile kept",
-  "User associated with the destination account",
-  "Saved Lists, Purchased Lists and Export History moved",
-  "Destination settings, access and permissions applied",
-  "Destination role applied",
-  "Access to the Freemium account removed",
-  "Post-move validation completed",
-  "Maintenance mode removed from both accounts",
-  "Email sent to you",
-];
-/** Step index where the failed / manual outcomes stop. */
-export const FAIL_AT = 4;
+/** Example failure, to confirm with the PRD owner. */
 export const FAILURE_REASON = "Purchased Lists could not be transferred.";
 export const MANUAL_ACTION = "Restore the user's access to the Freemium account and remove the user from the destination account.";
 

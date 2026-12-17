@@ -36,6 +36,8 @@ import PurchaseSuccessView from "./views/PurchaseSuccessView";
 import PlansView from "./views/PlansView";
 import SubscriptionCheckoutView from "./views/SubscriptionCheckoutView";
 import AdminView from "./views/AdminView";
+import AdminAccountsView from "./views/AdminAccountsView";
+import { ADMIN_ACCOUNTS, type AdminAccount } from "./data/adminAccounts";
 import { useMcpAwareness } from "./data/mcpAwareness";
 import SettingsSheet from "./components/mcp/SettingsSheet";
 import { ExportStartedToast, McpWhatsNewCard } from "./components/mcp/McpSurfaces";
@@ -58,7 +60,7 @@ type PostSaveUiPhase =
   | "request-call";
 import { DirectMailView, EmailCampaignView, TasksView } from "./views/wireless/WirelessViews";
 import MoveUserView, { type MoveUserStart } from "./views/MoveUserView";
-import { MOVED_USER, MOVED_USER_LISTS, type MoveOutcome } from "./data/moveUser";
+import { MOVED_USER, MOVED_USER_LISTS } from "./data/moveUser";
 
 function getInitialPrompts(scenario: UserScenario): number {
   switch (scenario) {
@@ -182,17 +184,19 @@ export default function App() {
   const [campaignList, setCampaignList] = useState<SavedList | null>(null);
 
   /** Consumer subscriber with Cell Phone lists; every restriction derives from `license`. */
+  /** The account opened from Admin › Accounts. */
+  const [adminAccount, setAdminAccount] = useState<AdminAccount>(ADMIN_ACCOUNTS[0]);
   // ── Admin › Move User (Super Admin). PRD: NXG/documents/Move user PRD.pdf ──
   const [moveStart, setMoveStart] = useState<MoveUserStart>("start");
-  const [moveOutcome, setMoveOutcome] = useState<MoveOutcome>("success");
   const [moveKey, setMoveKey] = useState(0);
   /** U10: signed in as the moved user (header shows the destination account name). */
   const [movedUser, setMovedUser] = useState(false);
 
-  function openMoveUser(start: MoveUserStart, outcome: MoveOutcome = "success") {
+  const inAdmin = view === "admin" || view === "admin-accounts" || view === "move-user";
+
+  function openMoveUser(start: MoveUserStart) {
     setupAccount("subscriber-free", 20);
     setMoveStart(start);
-    setMoveOutcome(outcome);
     setMoveKey((k) => k + 1);
     setView("move-user");
   }
@@ -469,7 +473,7 @@ export default function App() {
         return;
       case "nlp-10":
         setupAccount("freemium-20", 19);
-        setView("admin");
+        setView("admin-accounts");
         return;
       case "pricing-s1":
       case "pricing-s1b":
@@ -574,9 +578,12 @@ export default function App() {
       case "mu-3b": openMoveUser("blocked-destination"); return;
       case "mu-4": openMoveUser("running"); return;
       case "mu-5": openMoveUser("completed"); return;
-      case "mu-6": openMoveUser("failed", "failed"); return;
-      case "mu-7": openMoveUser("manual", "manual"); return;
+      case "mu-6": openMoveUser("failed"); return;
+      case "mu-7": openMoveUser("manual"); return;
       case "mu-8": openMoveUser("cancelled"); return;
+      case "mu-5b": openMoveUser("email-completed"); return;
+      case "mu-6b": openMoveUser("email-failed"); return;
+      case "mu-7b": openMoveUser("email-manual"); return;
       case "mu-9": openMoveUser("history"); return;
       case "mu-10":
         setupAccount("subscriber-free", 20);
@@ -975,19 +982,26 @@ export default function App() {
 
       case "move-user":
         return (
-          <MoveUserView
-            key={moveKey}
-            start={moveStart}
-            outcome={moveOutcome}
-            onOutcome={setMoveOutcome}
-            onBack={() => setView("admin")}
+          <MoveUserView key={moveKey} start={moveStart} />
+        );
+
+      case "admin-accounts":
+        return (
+          <AdminAccountsView
+            onOpenAccount={(account) => {
+              setAdminAccount(account);
+              setView("admin");
+            }}
           />
         );
 
       case "admin":
         return (
           <AdminView
-            onBack={() => setView("landing")}
+            key={adminAccount.thinkId}
+            account={adminAccount.name}
+            accountEmail={adminAccount.email}
+            onBack={() => setView("admin-accounts")}
             onToast={(message) => setToast({ message, type: "success" })}
           />
         );
@@ -1009,7 +1023,7 @@ export default function App() {
         subscriptionActivating={activating}
         onPlans={() => { openPricing(); close(); }}
         hasActiveChat={hasActiveSmartSearchConversation}
-        adminMode={view === "admin" || view === "move-user"}
+        adminMode={inAdmin}
         onOpenSettings={() => { mcp.openSettings(mcp.isLive("F") ? "mcp" : "subscription"); close(); }}
         settingsNew={mcp.preset === "F" && mcp.isLive("F")}
         campaignViews={wireless !== null}
@@ -1083,12 +1097,13 @@ export default function App() {
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Figma S1 checkout: left navigation, no top header (tablet / mobile still get the menu bar) */}
-        {(view === "admin" || view === "move-user" || view === "subscription-checkout") && (
+        {view === "subscription-checkout" && (
           <div className="flex h-16 shrink-0 items-center border-b border-g-gray-200 bg-white px-4 lg:hidden">
             <MenuButton onClick={() => setNavOpen(true)} />
           </div>
         )}
-        {view !== "admin" && view !== "move-user" && view !== "subscription-checkout" && <TopHeader
+        {view !== "subscription-checkout" && <TopHeader
+          admin={inAdmin}
           key={movedUser ? "moved-user" : "default"}
           identity={movedUser ? MOVED_USER : undefined}
           onMenu={() => setNavOpen(true)}

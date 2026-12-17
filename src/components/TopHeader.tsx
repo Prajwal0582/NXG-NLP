@@ -22,6 +22,8 @@ interface TopHeaderProps {
   onMenu?: () => void;
   /** Move User: the moved user after login — their name, email and destination account name. */
   identity?: { name: string; email: string; account: string };
+  /** Admin pages: only the avatar menu, no prompts or credits (as in the live product). */
+  admin?: boolean;
 }
 
 /** Hamburger (Material menu, 24px) shown below desktop width. */
@@ -97,6 +99,7 @@ export default function TopHeader({
   suppressSpotlight = false,
   onMenu,
   identity,
+  admin = false,
 }: TopHeaderProps) {
   const [avatarOpen, setAvatarOpen] = useState(!!identity);
   const [pillOpen, setPillOpen] = useState(false);
@@ -117,10 +120,10 @@ export default function TopHeader({
     prevCreditEdu.current = creditEducationOpen;
   }, [creditEducationOpen]);
 
-  const mcpOn = useMcpAwareness().preset !== "off";
+  const mcpOn = useMcpAwareness().preset !== "off" && !admin;
   const isCredit = scenario === "subscriber-credit" || scenario === "subscriber-credit-0";
   // Free accounts always see the counter (incl. 0 of 20, Figma 3.7); subscribers until their free prompts run out.
-  const showPromptAllowance = isFreemium || promptsRemaining > 0;
+  const showPromptAllowance = !admin && (isFreemium || promptsRemaining > 0);
   const promptPct = Math.max(0, (promptsRemaining / freePromptsTotal) * 100);
   const isLow = isFreemium && promptsRemaining <= 5;
 
@@ -223,7 +226,7 @@ export default function TopHeader({
             </div>
 
             {/* Subscription summary */}
-            <div data-coach="credit-balance" className="flex flex-col gap-1 px-4 pt-[9px] pb-2 border-b border-[#eaecf0]">
+            {!admin && <div data-coach="credit-balance" className="flex flex-col gap-1 px-4 pt-[9px] pb-2 border-b border-[#eaecf0]">
               <p className="text-[12px] font-normal leading-[18px] text-[#1d2939]">{identity ? identity.account : accountLabel(scenario)}</p>
               {isCredit || (!isFreemium && promptsRemaining <= 0 && creditsRemaining > 0) ? (
                 <>
@@ -241,7 +244,7 @@ export default function TopHeader({
                   </span>
                 </div>
               )}
-            </div>
+            </div>}
 
             {/* Log out */}
             <button

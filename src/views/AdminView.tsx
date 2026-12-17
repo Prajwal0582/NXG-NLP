@@ -1,4 +1,22 @@
 import { useMemo, useState, type ReactNode } from "react";
+import {
+  Th,
+  CheckboxLabel,
+  Radio,
+  SearchField,
+  SecondaryButton,
+  PrimaryButton,
+  ArrowLeftIcon,
+  BoltIcon,
+  UsersIcon,
+  CommentDotsIcon,
+  PlusIcon,
+  MinusIcon,
+  XmarkIcon,
+  CaretDownIcon,
+  AngleIcon,
+  AnglesIcon,
+} from "../components/admin/AdminParts";
 
 type AdminPage = "account-settings" | "credits";
 type SettingsVariant = "v1" | "v2";
@@ -32,16 +50,27 @@ const INITIAL_USERS: UserRow[] = [
 
 const ACCOUNT_CREDITS = 900;
 
+/** Smart Health keeps the Figma users; other accounts use their own email (personal accounts have one user). */
+function usersFor(account: string, email: string): UserRow[] {
+  if (account === "Smart Health") return INITIAL_USERS;
+  const domain = email.split("@")[1];
+  if (/^(gmail|outlook|yahoo)\./.test(domain)) return [{ ...INITIAL_USERS[0], username: email }];
+  return INITIAL_USERS.map((u) => ({ ...u, username: `${u.username.split("@")[0]}@${domain}` }));
+}
+
 interface Props {
+  /** The account opened from Admin › Accounts. */
+  account: string;
+  accountEmail: string;
   onBack: () => void;
   onToast: (message: string) => void;
 }
 
-export default function AdminView({ onBack, onToast }: Props) {
+export default function AdminView({ account, accountEmail, onBack, onToast }: Props) {
   const [page, setPage] = useState<AdminPage>("account-settings");
   const [settingsVariant, setSettingsVariant] = useState<SettingsVariant>("v1");
   const [creditsVariant, setCreditsVariant] = useState<CreditsVariant>("option1");
-  const [users, setUsers] = useState<UserRow[]>(INITIAL_USERS);
+  const [users, setUsers] = useState<UserRow[]>(() => usersFor(account, accountEmail));
   const [grants, setGrants] = useState<Grant[]>([]);
 
   function grantPrompts(amounts: Record<number, number>, note: string, appliedTo: string) {
@@ -56,7 +85,7 @@ export default function AdminView({ onBack, onToast }: Props) {
   return (
     <div className="relative h-full overflow-y-auto bg-g-white">
       <div className="flex min-h-full flex-col gap-10 p-10">
-        <PageHeader title={page === "credits" ? "Credits" : "Account Settings"} onBack={onBack} />
+        <PageHeader account={account} title={page === "credits" ? "Credits" : "Account Settings"} onBack={onBack} />
 
         <div className="flex flex-1 items-stretch gap-10">
           <AdminSubNav active={page} onSelect={setPage} />
@@ -95,7 +124,7 @@ export default function AdminView({ onBack, onToast }: Props) {
 
 /* ── Page chrome ─────────────────────────────────────────────── */
 
-function PageHeader({ title, onBack }: { title: string; onBack: () => void }) {
+function PageHeader({ title, account, onBack }: { title: string; account: string; onBack: () => void }) {
   return (
     <div className="flex w-full items-start border-b border-g-gray-200 pb-4">
       <div className="flex flex-1 items-start gap-2">
@@ -104,7 +133,7 @@ function PageHeader({ title, onBack }: { title: string; onBack: () => void }) {
         </button>
         <div className="flex flex-col gap-2">
           <h1 className="text-[20px] font-medium leading-[30px] text-g-gray-800">{title}</h1>
-          <p className="text-base leading-6 text-g-gray-500">Smart Health</p>
+          <p className="text-base leading-6 text-g-gray-500">{account}</p>
         </div>
       </div>
     </div>
@@ -844,17 +873,6 @@ function MetricCard({
   );
 }
 
-function Th({ children, sortable = false }: { children: ReactNode; sortable?: boolean }) {
-  return (
-    <th className="px-4 text-sm font-medium leading-5 text-g-gray-600">
-      <span className="flex items-center gap-2 whitespace-nowrap">
-        {children}
-        {sortable && <SortIcon />}
-      </span>
-    </th>
-  );
-}
-
 function Pagination({ count }: { count: number }) {
   return (
     <div className="flex items-center justify-between rounded-b-lg bg-g-gray-50 p-4">
@@ -1039,62 +1057,6 @@ function AddFreePromptsDialog({
 
 /* ── Form primitives ─────────────────────────────────────────── */
 
-function CheckboxLabel({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <label className="flex cursor-pointer items-center gap-4">
-      <input type="checkbox" className="sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span
-        className={`flex size-4 shrink-0 items-center justify-center rounded border ${
-          checked ? "border-g-blue-600 bg-g-blue-100 text-g-blue-600" : "border-g-gray-300 bg-g-white"
-        }`}
-      >
-        {checked && (
-          <svg viewBox="0 0 10 10" fill="none" className="size-2.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M2 5.2l2 2 4-4.4" />
-          </svg>
-        )}
-      </span>
-      <span className="text-sm leading-5 text-g-gray-800">{label}</span>
-    </label>
-  );
-}
-
-function Radio({ selected, size }: { selected: boolean; size: "sm" | "md" }) {
-  return (
-    <span
-      className={`flex shrink-0 items-center justify-center rounded-full border ${size === "md" ? "size-5" : "size-4"} ${
-        selected ? "border-g-blue-600 bg-g-blue-100" : "border-g-gray-300 bg-g-white"
-      }`}
-    >
-      {selected && <span className={`rounded-full bg-g-blue-600 ${size === "md" ? "size-2" : "size-1.5"}`} />}
-    </span>
-  );
-}
-
-function SearchField({
-  value,
-  onChange,
-  placeholder,
-  className = "",
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder: string;
-  className?: string;
-}) {
-  return (
-    <label className={`flex items-center gap-2 rounded-lg border border-g-gray-300 bg-g-white px-4 focus-within:border-g-blue-600 ${className}`}>
-      <span className="text-g-gray-400"><SearchIcon /></span>
-      <input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="min-w-0 flex-1 bg-transparent text-sm leading-5 text-g-gray-800 outline-none placeholder:text-g-gray-400"
-      />
-    </label>
-  );
-}
-
 function RoleSelect({ value, onChange }: { value: "all" | "admin" | "user"; onChange: (v: "all" | "admin" | "user") => void }) {
   return (
     <label className="relative flex items-center rounded-md border border-g-gray-300 bg-g-white">
@@ -1109,138 +1071,5 @@ function RoleSelect({ value, onChange }: { value: "all" | "admin" | "user"; onCh
       </select>
       <span className="pointer-events-none absolute right-2.5"><CaretDownIcon /></span>
     </label>
-  );
-}
-
-function SecondaryButton({ children, icon, onClick }: { children: ReactNode; icon?: ReactNode; onClick?: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex shrink-0 items-center gap-2 rounded-md border border-g-gray-300 bg-g-white px-3 py-1.5 text-sm font-medium leading-5 text-g-gray-600 transition-colors hover:bg-g-gray-50"
-    >
-      {icon}
-      {children}
-    </button>
-  );
-}
-
-function PrimaryButton({
-  children,
-  onClick,
-  disabled = false,
-  small = false,
-}: {
-  children: ReactNode;
-  onClick: () => void;
-  disabled?: boolean;
-  small?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={`shrink-0 border border-g-blue-600 bg-g-blue-600 text-sm font-medium leading-5 text-g-white transition-colors hover:bg-g-blue-700 disabled:cursor-not-allowed disabled:opacity-50 ${
-        small ? "rounded-md px-3 py-1.5" : "rounded-lg px-4 py-2.5"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
-/* ── Icons ───────────────────────────────────────────────────── */
-
-const iconProps = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
-
-function ArrowLeftIcon() {
-  return (
-    <svg viewBox="0 0 20 20" className="size-5" {...iconProps}>
-      <path d="M16.5 10h-13M8.5 5l-5 5 5 5" />
-    </svg>
-  );
-}
-function SearchIcon() {
-  return (
-    <svg viewBox="0 0 16 16" className="size-4" {...iconProps}>
-      <circle cx="7" cy="7" r="4.75" />
-      <path d="M13.5 13.5l-3-3" />
-    </svg>
-  );
-}
-function BoltIcon() {
-  return (
-    <svg viewBox="0 0 16 16" className="size-4" {...iconProps}>
-      <path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8l1-5.5z" />
-    </svg>
-  );
-}
-function UsersIcon() {
-  return (
-    <svg viewBox="0 0 16 16" className="size-4" {...iconProps}>
-      <circle cx="8" cy="5.5" r="2.25" />
-      <path d="M4 13.5a4 4 0 018 0" />
-      <circle cx="3.25" cy="6.5" r="1.5" />
-      <circle cx="12.75" cy="6.5" r="1.5" />
-      <path d="M1 12.5a2.5 2.5 0 013-2.4M15 12.5a2.5 2.5 0 00-3-2.4" />
-    </svg>
-  );
-}
-function CommentDotsIcon() {
-  return (
-    <svg viewBox="0 0 16 16" className="size-4" {...iconProps}>
-      <path d="M8 2.5c3.3 0 6 2.1 6 4.75S11.3 12 8 12c-.7 0-1.4-.1-2-.3L3 13l.8-2.3C2.7 9.8 2 8.6 2 7.25 2 4.6 4.7 2.5 8 2.5z" />
-      <path d="M5.5 7.25h.01M8 7.25h.01M10.5 7.25h.01" strokeWidth={2} />
-    </svg>
-  );
-}
-function PlusIcon() {
-  return (
-    <svg viewBox="0 0 16 16" className="size-4" {...iconProps}>
-      <path d="M8 3v10M3 8h10" />
-    </svg>
-  );
-}
-function MinusIcon() {
-  return (
-    <svg viewBox="0 0 16 16" className="size-4" {...iconProps}>
-      <path d="M3 8h10" />
-    </svg>
-  );
-}
-function XmarkIcon() {
-  return (
-    <svg viewBox="0 0 16 16" className="size-4" {...iconProps}>
-      <path d="M4 4l8 8M12 4l-8 8" />
-    </svg>
-  );
-}
-function SortIcon() {
-  return (
-    <svg viewBox="0 0 10 14" className="h-3.5 w-2.5 text-g-gray-400" fill="currentColor">
-      <path d="M5 1l4 4.5H1L5 1zM5 13L1 8.5h8L5 13z" />
-    </svg>
-  );
-}
-function CaretDownIcon() {
-  return (
-    <svg viewBox="0 0 10 6" className="h-1.5 w-2.5 text-g-gray-400" fill="currentColor">
-      <path d="M0 0h10L5 6z" />
-    </svg>
-  );
-}
-function AngleIcon({ dir }: { dir: "left" | "right" }) {
-  return (
-    <svg viewBox="0 0 20 20" className="size-5" {...iconProps}>
-      <path d={dir === "left" ? "M12 5l-5 5 5 5" : "M8 5l5 5-5 5"} />
-    </svg>
-  );
-}
-function AnglesIcon({ dir }: { dir: "left" | "right" }) {
-  return (
-    <svg viewBox="0 0 20 20" className="size-5" {...iconProps}>
-      <path d={dir === "left" ? "M10 5l-5 5 5 5M15 5l-5 5 5 5" : "M5 5l5 5-5 5M10 5l5 5-5 5"} />
-    </svg>
   );
 }

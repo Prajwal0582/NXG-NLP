@@ -61,8 +61,11 @@ export type ScenarioJumpId =
   | "mu-3b"
   | "mu-4"
   | "mu-5"
+  | "mu-5b"
   | "mu-6"
+  | "mu-6b"
   | "mu-7"
+  | "mu-7b"
   | "mu-8"
   | "mu-9"
   | "mu-10";
@@ -114,7 +117,7 @@ export const SCENARIO_GROUPS: ScenarioGroup[] = [
       { id: "nlp-08", code: "08", label: "Model guidance — low result count", hint: "Vegan bakeries in Boise, ID", ready: true },
       { id: "nlp-08b", code: "08", label: "Model guidance — high result count", hint: "All healthcare businesses nationwide", ready: true },
       { id: "nlp-09", code: "09", label: "Manual Search ↔ Smart Search", hint: "Manual Search with the switch", ready: true },
-      { id: "nlp-10", code: "10", label: "Internal admin", hint: "Superadmin: NLP on/off, free prompts", ready: true },
+      { id: "nlp-10", code: "10", label: "Internal admin", hint: "Accounts list; open Smart Health for NLP on/off, free prompts", ready: true },
     ],
   },
   {
@@ -160,15 +163,18 @@ export const SCENARIO_GROUPS: ScenarioGroup[] = [
   {
     title: "Move User (admin)",
     items: [
-      { id: "mu-1", code: "U1", label: "Start a move", hint: "Admin › Move User; try jsmith, mlopez, tpatel…", ready: true },
-      { id: "mu-2", code: "U2", label: "Review and confirm", hint: "jsmith.insure → X Company (Share None), role User", ready: true },
-      { id: "mu-2b", code: "U2b", label: "Review — Share All destination", hint: "jsmith.insure → Smart Health, with the Share All warning", ready: true },
+      { id: "mu-1", code: "U1", label: "Start a move", hint: "Search a user: jsmith, mlopez, tpatel, rgreen, akhan", ready: true },
+      { id: "mu-2", code: "U2", label: "Review and confirm", hint: "jsmith.insure to X Company (Share None)", ready: true },
+      { id: "mu-2b", code: "U2b", label: "Review — Share All destination", hint: "jsmith.insure to Smart Health, with the Share All warning", ready: true },
       { id: "mu-3", code: "U3", label: "Blocked — user", hint: "mlopez22 has an export being processed", ready: true },
       { id: "mu-3b", code: "U3b", label: "Blocked — destination", hint: "Northwind Insurance is not an active Subscription", ready: true },
-      { id: "mu-4", code: "U4", label: "Move in progress", hint: "Steps run live; Cancel move is available", ready: true },
-      { id: "mu-5", code: "U5", label: "Completed + email", hint: "Completed status; View email sent to you", ready: true },
-      { id: "mu-6", code: "U6", label: "Failed — rolled back", hint: "Failure reason, rollback result, email", ready: true },
+      { id: "mu-4", code: "U4", label: "Move in progress", hint: "Stays open; pick how it ends, or Cancel move", ready: true },
+      { id: "mu-5", code: "U5", label: "Completed", hint: "Move request with Completed status", ready: true },
+      { id: "mu-5b", code: "U5b", label: "Email — move completed", hint: "What the Super Admin receives", ready: true },
+      { id: "mu-6", code: "U6", label: "Failed — rolled back", hint: "Failure reason and rollback result", ready: true },
+      { id: "mu-6b", code: "U6b", label: "Email — move failed", hint: "What the Super Admin receives", ready: true },
       { id: "mu-7", code: "U7", label: "Manual Resolution Required", hint: "Rollback failed; required manual action", ready: true },
+      { id: "mu-7b", code: "U7b", label: "Email — manual action needed", hint: "What the Super Admin receives", ready: true },
       { id: "mu-8", code: "U8", label: "Cancelled move", hint: "Maintenance mode removed, nothing kept", ready: true },
       { id: "mu-9", code: "U9", label: "Move history", hint: "All move requests and their status", ready: true },
       { id: "mu-10", code: "U10", label: "Moved user — after login", hint: "John Smith in X Company with his lists", ready: true },

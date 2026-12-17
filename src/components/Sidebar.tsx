@@ -25,7 +25,7 @@ const CAMPAIGN_VIEWS: Record<string, View> = { email: "email-campaign", "direct-
 
 const ADMIN_ITEMS = ["Accounts", "Users", "Manage Admin", "Reports", "Move User"];
 /** Admin items that open a screen in the prototype. */
-const ADMIN_VIEWS: Record<string, View> = { Accounts: "admin", "Move User": "move-user" };
+const ADMIN_VIEWS: Record<string, View> = { Accounts: "admin-accounts", "Move User": "move-user" };
 
 function AdminGroup({ onNavigate, currentView }: { onNavigate: (view: View) => void; currentView: View }) {
   const [open, setOpen] = useState(true);
@@ -48,7 +48,8 @@ function AdminGroup({ onNavigate, currentView }: { onNavigate: (view: View) => v
       {open &&
         ADMIN_ITEMS.map((label) => {
           const target = ADMIN_VIEWS[label];
-          const active = target === currentView;
+          // An opened account still belongs to Accounts.
+          const active = target !== undefined && target === (currentView === "admin" ? "admin-accounts" : currentView);
           return (
             <button
               key={label}
@@ -280,7 +281,7 @@ export default function Sidebar({
       </div>
 
       {/* Nav items */}
-      <nav className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-4">
+      <nav className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-4 [scrollbar-width:none]">
         {navItems.map((navItem) => {
           const item: NavItem =
             campaignViews && CAMPAIGN_VIEWS[navItem.id]
