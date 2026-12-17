@@ -53,7 +53,19 @@ export type ScenarioJumpId =
   | "mit-1.2"
   | "mit-2.1"
   | "mit-3.1"
-  | "mit-3.2";
+  | "mit-3.2"
+  | "mu-1"
+  | "mu-2"
+  | "mu-2b"
+  | "mu-3"
+  | "mu-3b"
+  | "mu-4"
+  | "mu-5"
+  | "mu-6"
+  | "mu-7"
+  | "mu-8"
+  | "mu-9"
+  | "mu-10";
 
 export interface ScenarioItem {
   id: ScenarioJumpId;
@@ -143,6 +155,23 @@ export const SCENARIO_GROUPS: ScenarioGroup[] = [
       { id: "mit-2.1", code: "M2", label: "Buyer Intent card — Manual Search results", hint: "Freemium, Restaurants search run; card → details → Pro checkout", ready: true },
       { id: "mit-3.1", code: "M3a", label: "What next? — after Manual Search save", hint: "Results ready; use Save list", ready: true },
       { id: "mit-3.2", code: "M3b", label: "What next? — after Smart Search save", hint: "A result is open; use Save list (first save: tour, then pop-up)", ready: true },
+    ],
+  },
+  {
+    title: "Move User (admin)",
+    items: [
+      { id: "mu-1", code: "U1", label: "Start a move", hint: "Admin › Move User; try jsmith, mlopez, tpatel…", ready: true },
+      { id: "mu-2", code: "U2", label: "Review and confirm", hint: "jsmith.insure → X Company (Share None), role User", ready: true },
+      { id: "mu-2b", code: "U2b", label: "Review — Share All destination", hint: "jsmith.insure → Smart Health, with the Share All warning", ready: true },
+      { id: "mu-3", code: "U3", label: "Blocked — user", hint: "mlopez22 has an export being processed", ready: true },
+      { id: "mu-3b", code: "U3b", label: "Blocked — destination", hint: "Northwind Insurance is not an active Subscription", ready: true },
+      { id: "mu-4", code: "U4", label: "Move in progress", hint: "Steps run live; Cancel move is available", ready: true },
+      { id: "mu-5", code: "U5", label: "Completed + email", hint: "Completed status; View email sent to you", ready: true },
+      { id: "mu-6", code: "U6", label: "Failed — rolled back", hint: "Failure reason, rollback result, email", ready: true },
+      { id: "mu-7", code: "U7", label: "Manual Resolution Required", hint: "Rollback failed; required manual action", ready: true },
+      { id: "mu-8", code: "U8", label: "Cancelled move", hint: "Maintenance mode removed, nothing kept", ready: true },
+      { id: "mu-9", code: "U9", label: "Move history", hint: "All move requests and their status", ready: true },
+      { id: "mu-10", code: "U10", label: "Moved user — after login", hint: "John Smith in X Company with his lists", ready: true },
     ],
   },
 ];

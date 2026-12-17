@@ -14,7 +14,9 @@ export type View =
   /** Wireless license expiry scenarios only. */
   | 'tasks'
   | 'email-campaign'
-  | 'direct-mail';
+  | 'direct-mail'
+  /** Admin › Move User (Super Admin). */
+  | 'move-user';
 
 export type BillingPeriod = 'monthly' | 'annual';
 export type SelectedPlanId = 'basic' | 'pro' | 'team';

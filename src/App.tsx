@@ -57,6 +57,8 @@ type PostSaveUiPhase =
   | "placeholder-direct-mail"
   | "request-call";
 import { DirectMailView, EmailCampaignView, TasksView } from "./views/wireless/WirelessViews";
+import MoveUserView, { type MoveUserStart } from "./views/MoveUserView";
+import { MOVED_USER, MOVED_USER_LISTS, type MoveOutcome } from "./data/moveUser";
 
 function getInitialPrompts(scenario: UserScenario): number {
   switch (scenario) {
@@ -180,6 +182,21 @@ export default function App() {
   const [campaignList, setCampaignList] = useState<SavedList | null>(null);
 
   /** Consumer subscriber with Cell Phone lists; every restriction derives from `license`. */
+  // ── Admin › Move User (Super Admin). PRD: NXG/documents/Move user PRD.pdf ──
+  const [moveStart, setMoveStart] = useState<MoveUserStart>("start");
+  const [moveOutcome, setMoveOutcome] = useState<MoveOutcome>("success");
+  const [moveKey, setMoveKey] = useState(0);
+  /** U10: signed in as the moved user (header shows the destination account name). */
+  const [movedUser, setMovedUser] = useState(false);
+
+  function openMoveUser(start: MoveUserStart, outcome: MoveOutcome = "success") {
+    setupAccount("subscriber-free", 20);
+    setMoveStart(start);
+    setMoveOutcome(outcome);
+    setMoveKey((k) => k + 1);
+    setView("move-user");
+  }
+
   function setupWireless(license: WirelessLicense, v: View, tab: "saved" | "assigned" = "saved") {
     setupAccount("subscriber-free", 20);
     setWireless(license);
@@ -356,6 +373,7 @@ export default function App() {
     setActiveTab("business");
     setSearchDataset("business");
     setWireless(null);
+    setMovedUser(false);
     setSavedTab("saved");
     setCampaignList(null);
     setMitOn(false);
@@ -548,6 +566,23 @@ export default function App() {
         setupMit("freemium-20", 19);
         clearSavedListEducation();
         openResult(SAMPLE_PROMPT, true);
+        return;
+      case "mu-1": openMoveUser("start"); return;
+      case "mu-2": openMoveUser("review"); return;
+      case "mu-2b": openMoveUser("review-share-all"); return;
+      case "mu-3": openMoveUser("blocked-user"); return;
+      case "mu-3b": openMoveUser("blocked-destination"); return;
+      case "mu-4": openMoveUser("running"); return;
+      case "mu-5": openMoveUser("completed"); return;
+      case "mu-6": openMoveUser("failed", "failed"); return;
+      case "mu-7": openMoveUser("manual", "manual"); return;
+      case "mu-8": openMoveUser("cancelled"); return;
+      case "mu-9": openMoveUser("history"); return;
+      case "mu-10":
+        setupAccount("subscriber-free", 20);
+        setMovedUser(true);
+        setSavedLists(MOVED_USER_LISTS);
+        setView("saved-lists");
         return;
       default:
         return;
@@ -938,6 +973,17 @@ export default function App() {
           />
         );
 
+      case "move-user":
+        return (
+          <MoveUserView
+            key={moveKey}
+            start={moveStart}
+            outcome={moveOutcome}
+            onOutcome={setMoveOutcome}
+            onBack={() => setView("admin")}
+          />
+        );
+
       case "admin":
         return (
           <AdminView
@@ -963,7 +1009,7 @@ export default function App() {
         subscriptionActivating={activating}
         onPlans={() => { openPricing(); close(); }}
         hasActiveChat={hasActiveSmartSearchConversation}
-        adminMode={view === "admin"}
+        adminMode={view === "admin" || view === "move-user"}
         onOpenSettings={() => { mcp.openSettings(mcp.isLive("F") ? "mcp" : "subscription"); close(); }}
         settingsNew={mcp.preset === "F" && mcp.isLive("F")}
         campaignViews={wireless !== null}
@@ -1037,12 +1083,14 @@ export default function App() {
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Figma S1 checkout: left navigation, no top header (tablet / mobile still get the menu bar) */}
-        {(view === "admin" || view === "subscription-checkout") && (
+        {(view === "admin" || view === "move-user" || view === "subscription-checkout") && (
           <div className="flex h-16 shrink-0 items-center border-b border-g-gray-200 bg-white px-4 lg:hidden">
             <MenuButton onClick={() => setNavOpen(true)} />
           </div>
         )}
-        {view !== "admin" && view !== "subscription-checkout" && <TopHeader
+        {view !== "admin" && view !== "move-user" && view !== "subscription-checkout" && <TopHeader
+          key={movedUser ? "moved-user" : "default"}
+          identity={movedUser ? MOVED_USER : undefined}
           onMenu={() => setNavOpen(true)}
           scenario={scenario}
           onScenarioChange={handleScenarioChange}

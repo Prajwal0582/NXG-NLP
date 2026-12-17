@@ -23,9 +23,11 @@ interface SidebarProps {
 
 const CAMPAIGN_VIEWS: Record<string, View> = { email: "email-campaign", "direct-mail": "direct-mail", tasks: "tasks" };
 
-const ADMIN_ITEMS = ["Accounts", "Users", "Manage Admin", "Reports"];
+const ADMIN_ITEMS = ["Accounts", "Users", "Manage Admin", "Reports", "Move User"];
+/** Admin items that open a screen in the prototype. */
+const ADMIN_VIEWS: Record<string, View> = { Accounts: "admin", "Move User": "move-user" };
 
-function AdminGroup({ onNavigate }: { onNavigate: (view: View) => void }) {
+function AdminGroup({ onNavigate, currentView }: { onNavigate: (view: View) => void; currentView: View }) {
   const [open, setOpen] = useState(true);
   return (
     <div className="flex flex-col gap-2 py-[19px]">
@@ -45,13 +47,14 @@ function AdminGroup({ onNavigate }: { onNavigate: (view: View) => void }) {
       </button>
       {open &&
         ADMIN_ITEMS.map((label) => {
-          const active = label === "Accounts";
+          const target = ADMIN_VIEWS[label];
+          const active = target === currentView;
           return (
             <button
               key={label}
               type="button"
               aria-current={active ? "page" : undefined}
-              onClick={() => active && onNavigate("admin")}
+              onClick={() => target && onNavigate(target)}
               className={`flex h-[52px] w-full items-center rounded-lg px-4 py-2 text-left text-base leading-[21px] tracking-[0.16px] text-white transition-colors ${
                 active ? "border border-g-gray-600 bg-g-gray-700" : "hover:bg-white/10"
               }`}
@@ -320,7 +323,7 @@ export default function Sidebar({
             </button>
           );
         })}
-        {adminMode && <AdminGroup onNavigate={onNavigate} />}
+        {adminMode && <AdminGroup onNavigate={onNavigate} currentView={currentView} />}
       </nav>
 
       {/* Bottom section */}

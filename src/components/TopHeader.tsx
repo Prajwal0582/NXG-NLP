@@ -20,6 +20,8 @@ interface TopHeaderProps {
   suppressSpotlight?: boolean;
   /** Tablet / mobile: open the navigation drawer. */
   onMenu?: () => void;
+  /** Move User: the moved user after login — their name, email and destination account name. */
+  identity?: { name: string; email: string; account: string };
 }
 
 /** Hamburger (Material menu, 24px) shown below desktop width. */
@@ -94,8 +96,9 @@ export default function TopHeader({
   onCreditEducationDone,
   suppressSpotlight = false,
   onMenu,
+  identity,
 }: TopHeaderProps) {
-  const [avatarOpen, setAvatarOpen] = useState(false);
+  const [avatarOpen, setAvatarOpen] = useState(!!identity);
   const [pillOpen, setPillOpen] = useState(false);
   const pillRef = useRef<HTMLDivElement>(null);
   const avatarRef = useRef<HTMLDivElement>(null);
@@ -214,14 +217,14 @@ export default function TopHeader({
                 <span className="text-[14px] font-normal leading-[21px] text-black">SM</span>
               </div>
               <div className="flex-1 min-w-0 overflow-hidden">
-                <p className="text-[14px] font-medium leading-[20px] text-[#1d2939] truncate">Sarah Mitchell</p>
-                <p className="text-[12px] font-normal leading-[18px] text-[#667085] truncate">sarah@company.com</p>
+                <p className="text-[14px] font-medium leading-[20px] text-[#1d2939] truncate">{identity?.name ?? "Sarah Mitchell"}</p>
+                <p className="text-[12px] font-normal leading-[18px] text-[#667085] truncate">{identity?.email ?? "sarah@company.com"}</p>
               </div>
             </div>
 
             {/* Subscription summary */}
             <div data-coach="credit-balance" className="flex flex-col gap-1 px-4 pt-[9px] pb-2 border-b border-[#eaecf0]">
-              <p className="text-[12px] font-normal leading-[18px] text-[#1d2939]">{accountLabel(scenario)}</p>
+              <p className="text-[12px] font-normal leading-[18px] text-[#1d2939]">{identity ? identity.account : accountLabel(scenario)}</p>
               {isCredit || (!isFreemium && promptsRemaining <= 0 && creditsRemaining > 0) ? (
                 <>
                   <div className="flex items-center gap-1">
