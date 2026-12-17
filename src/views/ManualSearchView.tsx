@@ -23,6 +23,53 @@ interface ManualSearchViewProps {
   onBuyList: (term: string, records: number) => void;
   onExport: (term: string, records: number) => void;
   onSaveList: (name: string, records: number) => void;
+  /**
+   * Wireless license expiry (Figma 4.1 / 6.4): the Contact Method filter opens expanded.
+   * Cell Phone shows under Calling only while the Wireless license is active; Landline always stays.
+   */
+  contactMethod?: { cellPhone: boolean };
+}
+
+function ContactMethodSection({ cellPhone }: { cellPhone: boolean }) {
+  const box = "size-4 accent-[#008DC3]";
+  return (
+    <div className="border-b border-[#F2F4F7]">
+      <div className="flex items-center gap-2 px-4 py-3">
+        <span className="text-[10px] text-[#1D2939]">▼</span>
+        <span className="text-sm font-semibold text-[#1D2939]">Contact Method</span>
+        <span className="rounded bg-[#F2F4F7] px-2 py-0.5 text-xs text-[#344054]">Previously Outreach type</span>
+        <span className="ml-auto flex size-5 items-center justify-center rounded-full bg-[#1D2939] text-[11px] font-semibold text-white">1</span>
+      </div>
+      <div className="flex flex-col gap-4 bg-[#F9FAFB] px-4 py-4 text-sm text-[#1D2939]">
+        <p className="text-[#475467]">Choose how you'd like to reach your audience. We'll remember your selection for future searches.</p>
+        <label className="flex gap-3 border-b border-[#EAECF0] pb-3">
+          <input type="radio" name="cm" className={box} />
+          <span>Show all available household<br /><span className="text-xs text-[#475467]">Include households regardless of available contact details.</span></span>
+        </label>
+        <label className="flex gap-3">
+          <input type="radio" name="cm" defaultChecked className={box} />
+          <span>Custom<br /><span className="text-xs text-[#475467]">Choose one or more options to narrow your results.</span></span>
+        </label>
+        <div className="flex flex-col gap-3 pl-7">
+          <label className="flex items-center gap-2"><input type="checkbox" defaultChecked className={box} /> Mailing ⓘ</label>
+          <div className="flex flex-col gap-2 pl-6 text-[#344054]">
+            {["Include Highly Deliverable Address", "Exclude Rural Route w/o box numbers", "Exclude Rural all addresses", "Exclude apartments w/o apt. number", "Exclude all PO Boxes"].map((o) => (
+              <label key={o} className="flex items-center gap-2"><input type="checkbox" className={box} /> {o}</label>
+            ))}
+          </div>
+          <label className="flex items-center gap-2 border-t border-[#EAECF0] pt-3"><input type="checkbox" defaultChecked className={box} /> Calling ⓘ</label>
+          {cellPhone && (
+            <div className="flex flex-col gap-2 pl-6 text-[#344054]">
+              <label className="flex items-center gap-2"><input type="checkbox" defaultChecked className={box} /> Landline</label>
+              <label className="flex items-center gap-2"><input type="checkbox" className={box} /> Cell Phone</label>
+            </div>
+          )}
+          <p className="text-xs text-[#475467]">ⓘ Synced with Phone Number search filter below.</p>
+          <label className="flex items-center gap-2 border-t border-[#EAECF0] pt-3"><input type="checkbox" className={box} /> Email</label>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 type Phase = "idle" | "suggesting" | "loading" | "results";
@@ -404,6 +451,7 @@ export default function ManualSearchView({
   onBuyList,
   onExport,
   onSaveList,
+  contactMethod,
 }: ManualSearchViewProps) {
   const [phase, setPhase] = useState<Phase>(initialSearch ? "results" : "idle");
   const [query, setQuery] = useState(initialSearch?.term ?? "");
@@ -411,7 +459,7 @@ export default function ManualSearchView({
   const [chips, setChips] = useState<FilterChip[]>(() =>
     initialSearch ? searchChips(initialSearch.term, initialSearch.kind) : [],
   );
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(!!contactMethod);
   const [saveOpen, setSaveOpen] = useState(false);
   const suggestRef = useRef<HTMLDivElement>(null);
   const queryInputRef = useRef<HTMLInputElement>(null);
@@ -892,7 +940,8 @@ export default function ManualSearchView({
               </div>
             </div>
             <div className="flex-1 overflow-y-auto">
-              {FILTER_CATEGORIES.map((cat) => (
+              {contactMethod && <ContactMethodSection cellPhone={contactMethod.cellPhone} />}
+              {FILTER_CATEGORIES.filter((cat) => !(contactMethod && cat.id === "outreach")).map((cat) => (
                 <button
                   key={cat.id}
                   type="button"

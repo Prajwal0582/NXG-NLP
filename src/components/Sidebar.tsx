@@ -17,7 +17,11 @@ interface SidebarProps {
   onOpenSettings: () => void;
   /** Concept F alone: "New" chip on Settings so the landing page can be found. */
   settingsNew?: boolean;
+  /** Wireless expiry scenarios: Email campaigns, Direct mail and Tasks open their screens, without badges. */
+  campaignViews?: boolean;
 }
+
+const CAMPAIGN_VIEWS: Record<string, View> = { email: "email-campaign", "direct-mail": "direct-mail", tasks: "tasks" };
 
 const ADMIN_ITEMS = ["Accounts", "Users", "Manage Admin", "Reports"];
 
@@ -212,6 +216,7 @@ export default function Sidebar({
   adminMode = false,
   onOpenSettings,
   settingsNew = false,
+  campaignViews = false,
 }: SidebarProps) {
   const isSearchActive =
     currentView === "landing" ||
@@ -273,9 +278,15 @@ export default function Sidebar({
 
       {/* Nav items */}
       <nav className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-4">
-        {navItems.map((item) => {
+        {navItems.map((navItem) => {
+          const item: NavItem =
+            campaignViews && CAMPAIGN_VIEWS[navItem.id]
+              ? { ...navItem, view: CAMPAIGN_VIEWS[navItem.id], badge: undefined }
+              : navItem;
           const isActive =
-            (item.id === "search" && isSearchActive) || (item.id === "saved-lists" && isListActive);
+            (item.id === "search" && isSearchActive) ||
+            (item.id === "saved-lists" && isListActive) ||
+            (item.view !== null && CAMPAIGN_VIEWS[item.id] === item.view && currentView === item.view);
           const isSearchItem = item.id === "search";
           return (
             <button

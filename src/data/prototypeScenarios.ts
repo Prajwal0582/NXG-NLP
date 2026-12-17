@@ -3,6 +3,7 @@
  * Groups and labels follow the Figma handoff pages:
  *  - NLP: NXG v1.5 › "🎉 Final Delivery" (sections 02–10)
  *  - Pricing: Genie (Tiger team) › "Pricing - Delivery 🚚 2" (flows S1–S6)
+ *  - Wireless license: file KLlasWhO7YkfJWYcDCLKR6 › "Wireless expiry.." (steps 1.1–6.4)
  * `ready: false` items are listed but not wired yet (shown as "Soon").
  */
 
@@ -37,7 +38,16 @@ export type ScenarioJumpId =
   | "pricing-s4c"
   | "pricing-s5"
   | "pricing-s6"
-  | "pricing-s7";
+  | "pricing-s7"
+  | "wl-1.1"
+  | "wl-2.1"
+  | "wl-3.1"
+  | "wl-4.1"
+  | "wl-5.1"
+  | "wl-5.3"
+  | "wl-6.1"
+  | "wl-6.3"
+  | "wl-6.4";
 
 export interface ScenarioItem {
   id: ScenarioJumpId;
@@ -103,6 +113,20 @@ export const SCENARIO_GROUPS: ScenarioGroup[] = [
       { id: "pricing-s5", code: "S5", label: "Back / change plan from checkout", hint: "Pro annual checkout from a saved list", ready: true },
       { id: "pricing-s6", code: "S6", label: "Settings › Subscription → Upgrade account", hint: "Free account in Settings; Upgrade account opens Pricing in the drawer", ready: true },
       { id: "pricing-s7", code: "S7", label: "Buyer Intent filter on → Pricing", hint: "Buy list stays but shows Not available", ready: true },
+    ],
+  },
+  {
+    title: "Wireless license",
+    items: [
+      { id: "wl-1.1", code: "1.1", label: "Expired — Saved lists", hint: "Cell Phone lists faded; Learn more, kebab, View criteria (1.1–1.4)", ready: true },
+      { id: "wl-2.1", code: "2.1", label: "Expired — Assigned leads", hint: "Faded cards; Learn more opens the message (2.1–2.2)", ready: true },
+      { id: "wl-3.1", code: "3.1", label: "Expired — Tasks", hint: "Restricted rows show the message; no dialog", ready: true },
+      { id: "wl-4.1", code: "4.1", label: "Expired — Contact Method", hint: "Filters open; no Cell Phone under Calling", ready: true },
+      { id: "wl-5.1", code: "5.1", label: "Expired — Email campaign", hint: "Affected lists can still be picked (5.1–5.2)", ready: true },
+      { id: "wl-5.3", code: "5.3", label: "Expired — Direct mail", hint: "Affected lists can still be picked (5.3–5.4)", ready: true },
+      { id: "wl-6.1", code: "6.1", label: "Renewed — Saved lists", hint: "Everything back; Assigned leads tab is 6.2", ready: true },
+      { id: "wl-6.3", code: "6.3", label: "Renewed — Tasks", hint: "All rows open again", ready: true },
+      { id: "wl-6.4", code: "6.4", label: "Renewed — Contact Method", hint: "Landline and Cell Phone under Calling", ready: true },
     ],
   },
 ];

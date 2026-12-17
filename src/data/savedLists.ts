@@ -12,6 +12,12 @@ export interface SavedList {
   /** Smart Search lists: the prompt and the filters it applied (AI criteria card on the detail). */
   prompt?: string;
   filters?: { key?: string; value: string }[];
+  /** Wireless expiry: created with Contact Method → Calling → Cell Phone. */
+  cellPhone?: boolean;
+  /** "View criteria" dialog rows. */
+  criteria?: { key: string; value: string }[];
+  /** Email campaign picker: total emails. */
+  emails?: number;
 }
 
 export const INITIAL_SAVED_LISTS: SavedList[] = [
@@ -56,6 +62,11 @@ export function estimateListPrice(records: number) {
 
 export function compactCount(n: number) {
   return n >= 1000 ? `${Math.round(n / 1000)}k` : String(n);
+}
+
+/** One decimal, as on the consumer cards in the wireless Figma: 12.2k, 5.1k, 558. */
+export function compactCount1(n: number) {
+  return n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n);
 }
 
 export function listContext(

@@ -39,6 +39,8 @@ import AdminView from "./views/AdminView";
 import { useMcpAwareness } from "./data/mcpAwareness";
 import SettingsSheet from "./components/mcp/SettingsSheet";
 import { ExportStartedToast, McpWhatsNewCard } from "./components/mcp/McpSurfaces";
+import { WIRELESS_LISTS, type WirelessLicense } from "./data/wireless";
+import { DirectMailView, EmailCampaignView, TasksView } from "./views/wireless/WirelessViews";
 
 function getInitialPrompts(scenario: UserScenario): number {
   switch (scenario) {
@@ -154,6 +156,23 @@ export default function App() {
   });
 
   const activating = scenario === "freemium-activating";
+
+  // ── Wireless license expiry (prototype). Null outside the "Wireless license" scenarios. ──
+  const [wireless, setWireless] = useState<WirelessLicense | null>(null);
+  const [savedTab, setSavedTab] = useState<"saved" | "assigned">("saved");
+  /** Kebab › Create Email campaign opens the campaign with this list added (Figma 5.2). */
+  const [campaignList, setCampaignList] = useState<SavedList | null>(null);
+
+  /** Consumer subscriber with Cell Phone lists; every restriction derives from `license`. */
+  function setupWireless(license: WirelessLicense, v: View, tab: "saved" | "assigned" = "saved") {
+    setupAccount("subscriber-free", 20);
+    setWireless(license);
+    setSavedLists(WIRELESS_LISTS);
+    setActiveTab("consumer");
+    setSavedTab(tab);
+    setCampaignList(null);
+    setView(v);
+  }
 
   // ── MCP connector awareness (prototype) ──
   const mcp = useMcpAwareness();
@@ -292,6 +311,9 @@ export default function App() {
     mcp.closeSettings();
     setActiveTab("business");
     setSearchDataset("business");
+    setWireless(null);
+    setSavedTab("saved");
+    setCampaignList(null);
   }
 
   /** Opens a Smart Search conversation on `prompt` (prompt already counted). */
@@ -424,6 +446,31 @@ export default function App() {
         setOpenListId(list.id);
         if (id === "pricing-s3b") openExport(list.name, list.records, "saved-lists");
         else setView("saved-lists");
+        return;
+      case "wl-1.1":
+        setupWireless("expired", "saved-lists");
+        return;
+      case "wl-2.1":
+        setupWireless("expired", "saved-lists", "assigned");
+        return;
+      case "wl-3.1":
+        setupWireless("expired", "tasks");
+        return;
+      case "wl-4.1":
+      case "wl-6.4":
+        setupWireless(id === "wl-4.1" ? "expired" : "active", "manual-search");
+        return;
+      case "wl-5.1":
+        setupWireless("expired", "email-campaign");
+        return;
+      case "wl-5.3":
+        setupWireless("expired", "direct-mail");
+        return;
+      case "wl-6.1":
+        setupWireless("active", "saved-lists");
+        return;
+      case "wl-6.3":
+        setupWireless("active", "tasks");
         return;
       default:
         return;
@@ -598,6 +645,7 @@ export default function App() {
             onSeeOptions={(term, records) => openPricing(listContext("manual-search", term, records, buildListIntent))}
             onBuyList={(term, records) => openListCheckout(listContext("manual-search", term, records, false), "manual-search")}
             onExport={(term, records) => openExport(term, records, "manual-search")}
+            contactMethod={wireless ? { cellPhone: wireless === "active" } : undefined}
             onSaveList={(name, records) => {
               const id = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`;
               setSavedLists((lists) => [
@@ -630,8 +678,36 @@ export default function App() {
             onSeeOptions={(list) => openPricing(listContext("saved-list", list.name, list.records, false))}
             onBuyList={(list) => openListCheckout(listContext("saved-list", list.name, list.records, false), "saved-lists")}
             onExport={(list) => openExport(list.name, list.records, "saved-lists")}
+            initialTab={savedTab}
+            wireless={
+              wireless
+                ? {
+                    license: wireless,
+                    onCreateEmailCampaign: (list) => {
+                      setCampaignList(list);
+                      setView("email-campaign");
+                    },
+                  }
+                : undefined
+            }
           />
         );
+
+      case "tasks":
+        return <TasksView license={wireless ?? "active"} />;
+
+      case "email-campaign":
+        return (
+          <EmailCampaignView
+            key={campaignList?.id ?? "new"}
+            lists={savedLists}
+            initialList={campaignList}
+            onBack={() => { setCampaignList(null); setView("saved-lists"); }}
+          />
+        );
+
+      case "direct-mail":
+        return <DirectMailView lists={savedLists} onBack={() => setView("saved-lists")} />;
 
       case "export-config":
         return (
@@ -769,6 +845,7 @@ export default function App() {
         adminMode={view === "admin"}
         onOpenSettings={() => { mcp.openSettings(mcp.isLive("F") ? "mcp" : "subscription"); close(); }}
         settingsNew={mcp.preset === "F" && mcp.isLive("F")}
+        campaignViews={wireless !== null}
       />
     );
   }

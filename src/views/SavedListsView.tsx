@@ -3,7 +3,9 @@ import type { UserScenario } from "../types";
 import { resolveScenario } from "../data/searchScenarios";
 
 import type { SavedList } from "../data/savedLists";
-import { compactCount } from "../data/savedLists";
+import { compactCount, compactCount1 } from "../data/savedLists";
+import { ASSIGNED_LEADS, KEBAB_ACTIVE, KEBAB_EXPIRED, type WirelessLicense } from "../data/wireless";
+import { AssignedLeadsCard, CriteriaDialog, LearnMoreButton, WirelessExpiredDialog } from "../components/wireless/WirelessParts";
 import PageBanner from "../components/PageBanner";
 import AiIcon from "../components/AiIcon";
 import sparkle12 from "../assets/icon-sparkle-12.svg";
@@ -25,6 +27,15 @@ interface SavedListsViewProps {
   justSavedListName?: string | null;
   onSaveComplete?: () => void;
   lastSmartPrompt?: string;
+  /** Wireless license expiry scenarios only (consumer lists, Figma KLlasWhO7YkfJWYcDCLKR6). */
+  wireless?: { license: WirelessLicense; onCreateEmailCampaign: (list: SavedList) => void };
+  initialTab?: "saved" | "assigned";
+}
+
+interface WirelessCardProps {
+  license: WirelessLicense;
+  onLearnMore: () => void;
+  onMenu: (item: string) => void;
 }
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
@@ -124,6 +135,7 @@ function filtersFromPrompt(prompt: string): CriteriaFilter[] {
 }
 
 function listChips(list: SavedList): CardChip[] {
+  if (list.sourceLabel === "US Consumers") return [{ label: `Prospects ${compactCount1(list.records)}`, variant: "prospect" }];
   return [
     list.source === "smart"
       ? { label: `Prospects ${compactCount(list.records)}`, variant: "prospect" }
@@ -228,16 +240,24 @@ function SavingAudienceCard({ name, progress }: { name: string; progress: number
   );
 }
 
-function AudienceCard({ card, onClick }: { card: SavedList; onClick?: () => void }) {
+function AudienceCard({ card, onClick, wireless }: { card: SavedList; onClick?: () => void; wireless?: WirelessCardProps }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  // Wireless expiry: a Cell Phone list stays visible but faded; the kebab stays active with fewer items.
+  const restricted = wireless?.license === "expired" && !!card.cellPhone;
+  const menuItems = wireless ? (restricted ? KEBAB_EXPIRED : KEBAB_ACTIVE) : KEBAB_MENU_ITEMS;
+  const faded = restricted ? "!text-[#D0D5DD]" : "";
   return (
-    <div onClick={onClick} className="bg-white border border-[#d0d5dd] rounded-lg shadow-sm flex flex-col gap-4 pt-4 pb-6 px-[18px] min-h-[169px] cursor-pointer hover:border-[#93c5fd] hover:shadow-md transition-all">
+    <div
+      onClick={restricted ? wireless?.onLearnMore : onClick}
+      aria-disabled={restricted || undefined}
+      className={`bg-white border border-[#d0d5dd] rounded-lg shadow-sm flex flex-col gap-4 pt-4 pb-6 px-[18px] min-h-[169px] cursor-pointer transition-all ${restricted ? "" : "hover:border-[#93c5fd] hover:shadow-md"}`}
+    >
       {/* Header row */}
       <div className="flex flex-col gap-0.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             {card.source === "smart" ? <AiIcon size={14} /> : <DatabaseIcon />}
-            <span className="text-xs font-medium text-[#667085]">{card.sourceLabel}</span>
+            <span className={`text-xs font-medium text-[#667085] ${faded}`}>{card.sourceLabel}</span>
           </div>
           <div className="relative">
             <button
@@ -248,10 +268,10 @@ function AudienceCard({ card, onClick }: { card: SavedList; onClick?: () => void
             </button>
             {menuOpen && (
               <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-lg border border-[#eaecf0] shadow-lg z-20 py-1 animate-fade-in">
-                {KEBAB_MENU_ITEMS.map((item) => (
+                {menuItems.map((item) => (
                   <button
                     key={item}
-                    onClick={(e) => { e.stopPropagation(); setMenuOpen(false); }}
+                    onClick={(e) => { e.stopPropagation(); setMenuOpen(false); wireless?.onMenu(item); }}
                     className={`w-full text-left px-4 py-2 text-sm hover:bg-[#f9fafb] transition-colors ${
                       item === "Delete list" ? "text-[#d92d20]" : "text-[#344054]"
                     }`}
@@ -266,16 +286,19 @@ function AudienceCard({ card, onClick }: { card: SavedList; onClick?: () => void
         {/* Content */}
         <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-2">
-            <h3 className="text-lg font-semibold text-[#1d2939] leading-7">{card.name}</h3>
+            <h3 className={`text-lg font-semibold text-[#1d2939] leading-7 ${faded}`}>{card.name}</h3>
           </div>
-          <p className="text-xs text-[#667085]">{card.date}</p>
+          <p className={`text-xs text-[#667085] ${faded}`}>{card.date}</p>
         </div>
       </div>
-      {/* Chips */}
-      <div className="flex gap-1 flex-wrap">
-        {listChips(card).map((chip, i) => (
-          <Chip key={i} {...chip} />
-        ))}
+      {/* Chips (+ "Learn more" bottom right on a restricted list) */}
+      <div className="flex items-center justify-between gap-2">
+        <div className={`flex gap-1 flex-wrap ${restricted ? "opacity-40" : ""}`}>
+          {listChips(card).map((chip, i) => (
+            <Chip key={i} {...chip} />
+          ))}
+        </div>
+        {restricted && wireless && <LearnMoreButton onClick={wireless.onLearnMore} />}
       </div>
     </div>
   );
@@ -893,8 +916,22 @@ export default function SavedListsView({
   onStartAISearch,
   justSavedListName,
   onSaveComplete,
+  wireless,
+  initialTab = "saved",
 }: SavedListsViewProps) {
-  const [activeTab, setActiveTab] = useState<"saved" | "assigned">("saved");
+  const [activeTab, setActiveTab] = useState<"saved" | "assigned">(initialTab);
+  useEffect(() => setActiveTab(initialTab), [initialTab]);
+  const [expiredDialog, setExpiredDialog] = useState(false);
+  const [criteriaList, setCriteriaList] = useState<SavedList | null>(null);
+  const wirelessCard = (card: SavedList): WirelessCardProps | undefined =>
+    wireless && {
+      license: wireless.license,
+      onLearnMore: () => setExpiredDialog(true),
+      onMenu: (item) => {
+        if (item === "View criteria") setCriteriaList(card);
+        if (item === "Create Email campaign") wireless.onCreateEmailCampaign(card);
+      },
+    };
   const selectedCard = lists.find((l) => l.id === openListId) ?? null;
 
   // Transient saving state: progress animates from 0→100, then card becomes a normal filled card
@@ -988,7 +1025,7 @@ export default function SavedListsView({
       <div className="flex-1 overflow-y-auto px-4 pt-6 pb-10 sm:px-6">
         <div className="max-w-full">
           {/* C · MCP connector contextual banner (awareness concept) */}
-          {activeTab === "saved" && <McpSavedListsBanner listName={lists[0]?.name ?? "saved lists"} />}
+          {activeTab === "saved" && !wireless && <McpSavedListsBanner listName={lists[0]?.name ?? "saved lists"} />}
 
           {/* Search + filters */}
           <div className="flex flex-col gap-3 mb-4 sm:flex-row sm:items-center sm:gap-4">
@@ -997,7 +1034,7 @@ export default function SavedListsView({
                 <SearchIcon />
                 <input
                   type="text"
-                  placeholder="Find saved lists"
+                  placeholder={wireless && activeTab === "assigned" ? "Find assigned list" : "Find saved lists"}
                   className="flex-1 text-sm text-[#344054] placeholder:text-[#667085] bg-transparent border-none outline-none"
                 />
               </div>
@@ -1006,7 +1043,7 @@ export default function SavedListsView({
             <div className="flex items-center gap-2 sm:shrink-0">
               <div className="relative flex-1 sm:w-[183px] sm:flex-none">
                 <select className="appearance-none w-full border border-[#d0d5dd] rounded-lg px-4 py-2 h-10 text-sm text-[#475467] bg-white pr-9 focus:outline-none focus:border-[#008dc3] focus:ring-1 focus:ring-[#008dc3] cursor-pointer">
-                  <option>All Businesses</option>
+                  <option>{wireless ? "All Consumer" : "All Businesses"}</option>
                   <option>US Businesses</option>
                   <option>US Consumers</option>
                 </select>
@@ -1014,7 +1051,7 @@ export default function SavedListsView({
                   <ChevronDown />
                 </span>
               </div>
-              <div className="relative flex-1 sm:w-[183px] sm:flex-none">
+              <div className={`relative flex-1 sm:w-[183px] sm:flex-none ${wireless && activeTab === "assigned" ? "hidden" : ""}`}>
                 <select className="appearance-none w-full border border-[#d0d5dd] rounded-lg px-4 py-2 h-10 text-sm text-[#475467] bg-white pr-9 focus:outline-none focus:border-[#008dc3] focus:ring-1 focus:ring-[#008dc3] cursor-pointer">
                   <option>Created by all</option>
                   <option>Created by me</option>
@@ -1028,13 +1065,28 @@ export default function SavedListsView({
 
           {/* Cards grid */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {savingName && (
-              <SavingAudienceCard name={savingName} progress={savingProgress} />
+            {wireless && activeTab === "assigned" ? (
+              ASSIGNED_LEADS.map((item) => (
+                <AssignedLeadsCard
+                  key={item.id}
+                  item={item}
+                  expired={wireless.license === "expired" && !!item.cellPhone}
+                  onLearnMore={() => setExpiredDialog(true)}
+                />
+              ))
+            ) : (
+              <>
+                {savingName && (
+                  <SavingAudienceCard name={savingName} progress={savingProgress} />
+                )}
+                {lists.filter((card) => card.name !== savingName).map((card) => (
+                  <AudienceCard key={card.id} card={card} wireless={wirelessCard(card)} onClick={() => onOpenList(card.id)} />
+                ))}
+              </>
             )}
-            {lists.filter((card) => card.name !== savingName).map((card) => (
-              <AudienceCard key={card.id} card={card} onClick={() => onOpenList(card.id)} />
-            ))}
           </div>
+          {expiredDialog && <WirelessExpiredDialog onClose={() => setExpiredDialog(false)} />}
+          {criteriaList && <CriteriaDialog list={criteriaList} onClose={() => setCriteriaList(null)} />}
         </div>
       </div>
     </div>

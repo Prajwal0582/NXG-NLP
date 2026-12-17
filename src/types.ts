@@ -10,7 +10,11 @@ export type View =
   | 'plans'
   | 'subscription-checkout'
   | 'admin'
-  | 'export-config';
+  | 'export-config'
+  /** Wireless license expiry scenarios only. */
+  | 'tasks'
+  | 'email-campaign'
+  | 'direct-mail';
 
 export type BillingPeriod = 'monthly' | 'annual';
 export type SelectedPlanId = 'basic' | 'pro' | 'team';
