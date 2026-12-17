@@ -19,7 +19,7 @@ function Backdrop({ onClose, children }: { onClose: () => void; children: React.
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-[rgba(29,41,57,0.5)]" onClick={onClose} />
-      <div className="relative animate-fade-in">{children}</div>
+      <div className="relative flex w-full justify-center animate-fade-in">{children}</div>
     </div>
   );
 }
@@ -28,7 +28,7 @@ function Backdrop({ onClose, children }: { onClose: () => void; children: React.
 export function WirelessExpiredDialog({ onClose }: { onClose: () => void }) {
   return (
     <Backdrop onClose={onClose}>
-      <div role="dialog" aria-modal className="flex w-full max-w-[464px] flex-col items-center gap-6 rounded-xl bg-white px-10 pt-10 pb-10 text-center shadow-xl">
+      <div role="dialog" aria-modal className="flex w-[464px] max-w-full flex-col items-center gap-6 rounded-xl bg-white px-10 pt-10 pb-10 text-center shadow-xl">
         <span className="flex size-10 items-center justify-center rounded-full bg-[#FEF3F2] text-[#D92D20]">
           <BanIcon className="size-5" />
         </span>
@@ -52,7 +52,7 @@ export function WirelessExpiredDialog({ onClose }: { onClose: () => void }) {
 export function CriteriaDialog({ list, onClose }: { list: SavedList; onClose: () => void }) {
   return (
     <Backdrop onClose={onClose}>
-      <div role="dialog" aria-modal className="flex w-full max-w-[504px] flex-col items-center gap-6 rounded-xl bg-white p-10 shadow-xl">
+      <div role="dialog" aria-modal className="flex w-[503px] max-w-full flex-col items-center gap-6 rounded-xl bg-white p-10 shadow-xl">
         <div className="flex flex-col items-center gap-4">
           <span className="flex size-12 items-center justify-center rounded-full bg-[#F1F9FD] text-[#008DC3]">
             <svg className="size-5" viewBox="0 0 20 20" fill="none" aria-hidden>
