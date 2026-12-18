@@ -7,7 +7,8 @@ import AiIcon from "../components/AiIcon";
 import { InputFootnote } from "../components/SmartSearchParts";
 import { useIsMobile } from "../hooks/useMedia";
 import AdditionalServicesPanel from "../components/AdditionalServicesPanel";
-import { requestServiceCall } from "../components/mit/ServicesNotice";
+import AdditionalServicesDrawer from "../components/AdditionalServicesDrawer";
+import type { AdditionalServiceCardId } from "../data/additionalServices";
 
 interface LandingViewProps {
   scenario: UserScenario;
@@ -59,6 +60,11 @@ export default function LandingView({
   databaseMode = "business",
 }: LandingViewProps) {
   const [input, setInput] = useState("");
+  /** MIT · home service card clicked: services drawer opens with it selected. */
+  const [serviceCard, setServiceCard] = useState<AdditionalServiceCardId | null>(null);
+  const servicesDrawer = serviceCard ? (
+    <AdditionalServicesDrawer source="nlp_landing_page" initialService={serviceCard} onClose={() => setServiceCard(null)} />
+  ) : null;
   const inputRef = useRef<HTMLInputElement>(null);
   // Even when the free allowance is used up, the composer and suggestion chips
   // stay live so a click/submit still routes to the chat, where the upgrade
@@ -129,7 +135,7 @@ export default function LandingView({
     <AdditionalServicesPanel
       databaseMode={databaseMode}
       currentSearchPresent={input.trim().length > 0}
-      onRequestCall={({ cardId }) => requestServiceCall(cardId, "nlp_landing_page")}
+      onRequestCall={({ cardId }) => setServiceCard(cardId)}
     />
   ) : null;
 
@@ -153,6 +159,7 @@ export default function LandingView({
             <div className="mt-1 flex flex-col items-start gap-2">{CHIPS.map((c) => chipButton(c, true))}</div>
           </div>
           {mit && <div className="mt-8 pb-4">{servicesPanel}</div>}
+          {servicesDrawer}
         </div>
         <div className="shrink-0 border-t border-g-gray-200 bg-white px-4 pb-2.5 pt-4 shadow-[0px_-4px_10px_rgba(0,0,0,0.07)]">
           <div className="flex flex-col gap-2.5">
@@ -228,6 +235,7 @@ export default function LandingView({
 
         {/* MIT · Secondary services — wider, shifted lower so NLP remains the hero */}
         {mit && <div className="mt-[132px] w-full max-w-[1280px] pb-4 sm:mt-[140px]">{servicesPanel}</div>}
+        {servicesDrawer}
       </div>
     </div>
   );

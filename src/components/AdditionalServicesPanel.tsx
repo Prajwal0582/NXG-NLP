@@ -20,7 +20,7 @@ interface AdditionalServicesPanelProps {
 
 /**
  * Compact Additional services discovery — no enclosing panel.
- * Cards act as buttons that open the shared request-a-call form.
+ * A card opens the services drawer with that service selected.
  */
 export default function AdditionalServicesPanel({
   databaseMode,
@@ -67,7 +67,7 @@ export default function AdditionalServicesPanel({
             key={service.id}
             type="button"
             onClick={(e) => openCard(service.id, service.preselectInterests, e.currentTarget)}
-            aria-label={`Request a call about ${service.a11yLabel}`}
+            aria-label={`Explore ${service.a11yLabel}`}
             className="flex flex-col gap-4 rounded-lg border border-g-gray-200 bg-g-white p-4 text-left transition-colors hover:border-g-blue-600"
           >
             <IconTile icon={SERVICE_ICONS[service.id]} />
