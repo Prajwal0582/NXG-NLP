@@ -99,12 +99,14 @@ export default function KnowledgeHub({ firstName = "Sarah" }: { firstName?: stri
   return (
     <>
       {!open && (
+        // Text reads bottom to top: rotate-180 flips the box, so rounded-r-lg shows on the left (screen edge stays square).
+        // Vertical text: px/py are logical, so py-1.5 sets the 30px width and px-3 the length.
         <button
           ref={launcher}
           type="button"
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
-          className="fixed top-1/2 right-0 z-[80] -translate-y-1/2 rounded-l-lg bg-g-blue-700 px-2 py-4 text-sm font-medium leading-5 text-g-white shadow-[0px_12px_16px_-4px_rgba(16,24,40,0.18),0px_4px_6px_-2px_rgba(16,24,40,0.08)] [writing-mode:vertical-rl] rotate-180 hover:bg-g-blue-600"
+          className="fixed top-1/2 right-0 z-[80] -translate-y-1/2 rounded-r-lg bg-g-gray-800 px-3 py-1.5 text-xs font-medium leading-[18px] text-g-white shadow-[0px_12px_16px_-4px_rgba(16,24,40,0.18),0px_4px_6px_-2px_rgba(16,24,40,0.08)] [writing-mode:vertical-rl] rotate-180 hover:bg-g-gray-700"
         >
           Knowledge hub
         </button>
@@ -118,11 +120,11 @@ export default function KnowledgeHub({ firstName = "Sarah" }: { firstName?: stri
           tabIndex={-1}
           className="fixed top-4 right-4 bottom-4 z-[80] flex w-[400px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-g-gray-200 bg-g-gray-50 shadow-[0px_20px_40px_0px_rgba(10,17,26,0.18)] outline-none animate-fade-in max-sm:right-3 max-sm:left-3 max-sm:w-auto"
         >
-          <div className="flex shrink-0 flex-col gap-4 bg-gradient-to-b from-g-blue-600 to-g-blue-700 px-6 pt-6 pb-6">
+          <div className="flex shrink-0 flex-col gap-4 bg-g-gray-800 px-6 pt-6 pb-6">
             <div className="flex items-start justify-between gap-4">
               <div className="flex flex-col gap-1 text-g-white">
                 <h2 className="text-xl font-medium leading-[30px]">Hi there, {firstName} 👋</h2>
-                <p className="text-base leading-6 text-g-blue-50">Welcome to the Knowledge hub</p>
+                <p className="text-base leading-6 text-g-gray-300">Welcome to the Knowledge hub</p>
               </div>
               <button
                 type="button"
