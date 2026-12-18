@@ -6,7 +6,7 @@ import {
   type AdditionalServicesEventProps,
 } from "../data/additionalServices";
 import { InlineAlert, Radio } from "./admin/AdminParts";
-import { Button, CloseButton, IconTile, PhoneLink, RequestReceived, useDialog } from "./mit/MitParts";
+import { Button, IconTile, PhoneLink, RequestReceived, useDialog } from "./mit/MitParts";
 import { SERVICE_ICONS } from "./mit/serviceIcons";
 
 type Source = NonNullable<AdditionalServicesEventProps["source"]>;
@@ -14,6 +14,7 @@ type Source = NonNullable<AdditionalServicesEventProps["source"]>;
 /**
  * Explore services: bottom drawer. Same cards and selection as "What would you like to do next with this list?",
  * then Request a call → "Request received" in the same drawer, at the same height (user, 18 Dec).
+ * Buttons sit top right, no close button; the backdrop and Escape still close it (Pratik, 18 Dec).
  */
 export default function AdditionalServicesDrawer({
   listCount,
@@ -86,8 +87,7 @@ export default function AdditionalServicesDrawer({
       >
         {view === "sent" ? (
           <>
-            <div className="flex shrink-0 justify-end px-4 pt-6 sm:px-8"><CloseButton onClick={close} /></div>
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto pb-10">
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto py-10">
               <RequestReceived>
                 <Button onClick={() => setView("services")}>Explore other services</Button>
                 <Button primary onClick={close}>Done</Button>
@@ -96,14 +96,18 @@ export default function AdditionalServicesDrawer({
           </>
         ) : (
           <>
-            <div className="flex shrink-0 items-start justify-between gap-4 px-4 pt-6 pb-4 sm:px-8 sm:pt-8">
-              <div className="flex flex-col gap-2">
+            {/* No close button: Cancel and Request a call sit top right (Pratik, 18 Dec). */}
+            <div className="flex shrink-0 flex-col gap-4 px-4 pt-6 pb-4 sm:flex-row sm:items-start sm:justify-between sm:px-8 sm:pt-8">
+              <div className="flex min-w-0 flex-col gap-2">
                 <h2 className="text-xl font-medium leading-[30px] text-g-gray-800">More ways to reach and grow your audience</h2>
                 <p className="text-sm leading-5 text-g-gray-600">
                   Data Axle can help you activate your lists, expand your reach, and connect with more customers across campaigns, advertising, search, and the web.
                 </p>
               </div>
-              <CloseButton onClick={close} disabled={busy} />
+              <div className="flex shrink-0 gap-3">
+                <Button onClick={close} disabled={busy}>Cancel</Button>
+                <Button primary onClick={request} disabled={!selected || busy}>Request a call</Button>
+              </div>
             </div>
 
             <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pb-6 sm:px-8">
@@ -135,12 +139,6 @@ export default function AdditionalServicesDrawer({
               <InlineAlert tone="blue">
                 Not sure where to start? Call <PhoneLink />, and our team will help you choose the right service.
               </InlineAlert>
-            </div>
-
-            {/* Right padding keeps the buttons clear of the prototype-only Scenarios button. */}
-            <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-g-gray-200 px-4 py-4 sm:flex-row sm:justify-end sm:pr-20 sm:pl-8">
-              <Button onClick={close} disabled={busy}>Cancel</Button>
-              <Button primary onClick={request} disabled={!selected || busy}>Request a call</Button>
             </div>
           </>
         )}

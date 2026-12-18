@@ -23,7 +23,7 @@ import WelcomeModal from "./components/WelcomeModal";
 import OnboardingScreen from "./views/OnboardingScreen";
 
 import ScenarioFab from "./components/ScenarioFab";
-import HelpPanel from "./components/mit/HelpPanel";
+import KnowledgeHub from "./components/mit/KnowledgeHub";
 import ServicesNotice from "./components/mit/ServicesNotice";
 import { SAMPLE_PROMPT, SLOW_PROMPT, LOW_COUNT_PROMPT, HIGH_COUNT_PROMPT, type ScenarioJumpId } from "./data/prototypeScenarios";
 import LandingView from "./views/LandingView";
@@ -1394,7 +1394,7 @@ export default function App() {
       <McpWhatsNewCard suppressed={!awarenessCalm} />
     </div>
     {/* MIT only: help widget mock and the services confirmation. */}
-    {mitOn && <HelpPanel />}
+    {mitOn && <KnowledgeHub />}
     {mitOn && <ServicesNotice />}
     {fabElement}
     </>
