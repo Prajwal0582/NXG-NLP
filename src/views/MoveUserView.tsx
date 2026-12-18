@@ -18,6 +18,10 @@ import {
   XmarkIcon,
   type Tone,
 } from "../components/admin/AdminParts";
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
+import { faBuilding, faCircleCheck, faCircleXmark, faClock, faEnvelope, faIdBadge, faUser } from "@fortawesome/free-regular-svg-icons";
+import { faRotateLeft, faWrench } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import MoveEmail from "../components/admin/MoveEmail";
 import SearchSelect, { SelectedItem } from "../components/admin/SearchSelect";
 import {
@@ -94,6 +98,7 @@ export default function MoveUserView({ start }: { start: MoveUserStart }) {
     const r = startRecord(user, dest, role);
     setHistory((h) => [r, ...h]);
     setOpenId(r.id);
+    setTab("history");
     setAutoId(r.id);
     setFormKey((k) => k + 1);
   }
@@ -101,17 +106,8 @@ export default function MoveUserView({ start }: { start: MoveUserStart }) {
   if (email && open) return <MoveEmail record={open} onClose={() => setEmail(false)} />;
 
   return (
-    <div className="relative h-full overflow-y-auto bg-g-white">
-      {open ? (
-        <RequestPage
-          record={open}
-          onCrumb={(t) => {
-            setOpenId(null);
-            setTab(t);
-          }}
-          onCancel={() => end(open.id, "cancelled")}
-        />
-      ) : (
+    <div className="relative h-full overflow-hidden bg-g-white">
+      <div className="h-full overflow-y-auto">
         <div className="flex min-h-full flex-col gap-6 px-10 pt-6 pb-24">
           <h1 className="text-[20px] font-medium leading-[30px] text-g-gray-800">Move User</h1>
           <Tabs
@@ -120,15 +116,23 @@ export default function MoveUserView({ start }: { start: MoveUserStart }) {
               { id: "history", label: "Move history" },
             ]}
             active={tab}
-            onChange={setTab}
+            onChange={(t) => {
+              setOpenId(null);
+              setTab(t);
+            }}
           />
           {tab === "new" ? (
             <MoveForm key={formKey} start={formKey === 0 ? start : "start"} history={history} onConfirm={confirm} />
           ) : (
-            <History rows={history} onOpen={setOpenId} />
+            <History
+              rows={history}
+              openId={openId}
+              onOpen={setOpenId}
+              onCancel={(id) => end(id, "cancelled")}
+            />
           )}
         </div>
-      )}
+      </div>
 
       {open && open.status !== "Cancelled" && (
         <PrototypePanel title={open.status === "In Progress" ? "Prototype option: end the move as" : "Prototype option"}>
@@ -442,57 +446,73 @@ function Details({ rows }: { rows: [string, ReactNode][] }) {
   );
 }
 
-/* ── One move request ────────────────────────────────────────── */
+/* ── One move request: details panel ─────────────────────────── */
 
-function RequestPage({
+/**
+ * Same pattern as the record details drawer in Search / Saved lists (Figma KLlasWhO7YkfJWYcDCLKR6, 2197:29302):
+ * 695px panel on the right over the list, 40px padding, title + status chip, previous / next / Close, icon + label + value rows.
+ */
+function DetailsPanel({
   record: r,
-  onCrumb,
+  onPrev,
+  onNext,
+  onClose,
   onCancel,
 }: {
   record: MoveRecord;
-  onCrumb: (tab: "new" | "history") => void;
+  onPrev?: () => void;
+  onNext?: () => void;
+  onClose: () => void;
   onCancel: () => void;
 }) {
-  const rows: [string, ReactNode][] = [
-    ["Username", r.username],
-    ["Email address", r.email],
-    ["Source account", r.source],
-    ["Destination account", r.destination],
-    ["Destination role", r.role],
-    ["Started", r.started],
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    panel.current?.focus();
+  }, [r.id]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const rows: { icon: IconDefinition; label: string; value: ReactNode; wide?: boolean }[] = [
+    { icon: faUser, label: "Username", value: r.username },
+    { icon: faEnvelope, label: "Email address", value: r.email },
+    { icon: faBuilding, label: "Source account", value: r.source },
+    { icon: faBuilding, label: "Destination account", value: r.destination },
+    { icon: faIdBadge, label: "Destination role", value: r.role },
+    { icon: faClock, label: "Started", value: r.started },
   ];
-  if (r.finished) rows.push([r.status === "Completed" ? "Completed" : "Ended", r.finished]);
-  if (r.reason) rows.push(["Failure reason", r.reason]);
-  if (r.reason && r.rollback) rows.push(["Rollback result", r.rollback]);
-  if (r.manualAction) rows.push(["Required manual action", r.manualAction]);
+  if (r.finished) rows.push({ icon: r.status === "Completed" ? faCircleCheck : faClock, label: r.status === "Completed" ? "Completed" : "Ended", value: r.finished });
+  if (r.reason) rows.push({ icon: faCircleXmark, label: "Failure reason", value: r.reason, wide: true });
+  if (r.reason && r.rollback) rows.push({ icon: faRotateLeft, label: "Rollback result", value: r.rollback, wide: true });
+  if (r.manualAction) rows.push({ icon: faWrench, label: "Required manual action", value: r.manualAction, wide: true });
 
   return (
-    <div className="flex min-h-full flex-col gap-6 px-10 pt-6 pb-10">
-      <div className="flex w-full flex-col gap-3 border-b border-g-gray-200 pb-4">
-        <Breadcrumb
-          items={[
-            { label: "Move User", onClick: () => onCrumb("new") },
-            { label: "Move history", onClick: () => onCrumb("history") },
-            { label: r.id },
-          ]}
-        />
-        <div className="flex items-start gap-4">
-          <div className="flex flex-1 flex-col gap-2">
-            <div className="flex items-center gap-3">
-              <h1 className="text-[20px] font-medium leading-[30px] text-g-gray-800">{r.id}</h1>
-              <StatusChip tone={STATUS_TONE[r.status]}>{r.status}</StatusChip>
-            </div>
-            <p className="text-base leading-6 text-g-gray-500">{r.username}</p>
+    <aside
+      ref={panel}
+      tabIndex={-1}
+      aria-label={`Move request ${r.id}`}
+      className="absolute inset-y-0 right-0 z-20 flex w-full max-w-[695px] flex-col border-l border-g-gray-200 bg-g-white shadow-[-12px_0px_24px_-12px_rgba(16,24,40,0.12)] outline-none"
+    >
+      <div className="flex shrink-0 flex-col gap-4 border-b border-g-gray-200 px-10 pt-10 pb-6">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="truncate text-[20px] font-medium leading-[30px] text-g-gray-800">{r.id}</h2>
+          <div className="flex shrink-0 gap-2">
+            {r.status === "In Progress" && <SecondaryMd onClick={onCancel}>Cancel move</SecondaryMd>}
+            <IconButton label="Previous move request" onClick={onPrev}><AngleIcon dir="left" /></IconButton>
+            <IconButton label="Next move request" onClick={onNext}><AngleIcon dir="right" /></IconButton>
+            <SecondaryMd onClick={onClose}>Close</SecondaryMd>
           </div>
-          {r.status === "In Progress" && <SecondaryMd onClick={onCancel}>Cancel move</SecondaryMd>}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <StatusChip tone={STATUS_TONE[r.status]}>{r.status}</StatusChip>
         </div>
       </div>
 
-      <div className="flex w-full max-w-[880px] flex-col gap-6">
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-10 py-6">
         {r.status === "In Progress" && <InlineAlert tone="blue">The source and destination accounts are in maintenance mode during the move.</InlineAlert>}
-        {r.status === "Completed" && (
-          <InlineAlert tone="green">{r.username} can now access {r.destination} with their existing login.</InlineAlert>
-        )}
+        {r.status === "Completed" && <InlineAlert tone="green">{r.username} can now access {r.destination} with their existing login.</InlineAlert>}
         {r.status === "Failed" && <InlineAlert tone="red">The move failed and was rolled back. The user remains in the source account.</InlineAlert>}
         {r.status === "Manual Resolution Required" && (
           <InlineAlert tone="orange">The move failed and the rollback could not be completed. Manual action is required.</InlineAlert>
@@ -500,35 +520,39 @@ function RequestPage({
         {r.status === "Cancelled" && (
           <InlineAlert tone="blue">The move was cancelled. Maintenance mode was removed from both accounts and no changes were kept.</InlineAlert>
         )}
-        <Details rows={rows} />
+
+        <section className="flex flex-col gap-6">
+          <h3 className="text-base font-semibold leading-6 text-g-gray-800">Move details</h3>
+          <dl className="grid grid-cols-2 gap-4 px-4">
+            {rows.map((row) => (
+              <div key={row.label} className={`flex flex-col gap-1 ${row.wide ? "col-span-2" : ""}`}>
+                <dt className="flex items-center gap-1 text-sm font-medium leading-5 text-g-gray-800">
+                  <FontAwesomeIcon icon={row.icon} aria-hidden className="size-3.5 shrink-0 text-g-gray-400" />
+                  {row.label}
+                </dt>
+                <dd className="break-words pl-[18px] text-sm leading-5 text-g-gray-600">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="h-px bg-g-gray-200" />
+        </section>
       </div>
-    </div>
+    </aside>
   );
 }
 
-/** Where you are: Move User › Move history › the request. Built from NXG tokens: the NXG libraries have no breadcrumb. */
-function Breadcrumb({ items }: { items: { label: string; onClick?: () => void }[] }) {
+/** 40px square secondary icon button (Figma: previous / next in the details drawer). */
+function IconButton({ label, onClick, children }: { label: string; onClick?: () => void; children: ReactNode }) {
   return (
-    <nav aria-label="Breadcrumb">
-      <ol className="flex flex-wrap items-center gap-1 text-sm leading-5">
-        {items.map((it, i) => (
-          <li key={it.label} className="flex items-center gap-1">
-            {i > 0 && (
-              <span aria-hidden className="flex text-g-gray-400 [&_svg]:size-4">
-                <AngleIcon dir="right" />
-              </span>
-            )}
-            {it.onClick ? (
-              <button type="button" onClick={it.onClick} className="rounded text-g-gray-600 hover:text-g-blue-600 hover:underline">
-                {it.label}
-              </button>
-            ) : (
-              <span aria-current="page" className="font-medium text-g-gray-800">{it.label}</span>
-            )}
-          </li>
-        ))}
-      </ol>
-    </nav>
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      disabled={!onClick}
+      className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-g-gray-300 bg-g-white text-g-gray-600 hover:bg-g-gray-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-g-white"
+    >
+      {children}
+    </button>
   );
 }
 
@@ -536,13 +560,25 @@ function Breadcrumb({ items }: { items: { label: string; onClick?: () => void }[
 
 const STATUS_OPTIONS = ["All statuses", ...Object.keys(STATUS_TONE)];
 
-function History({ rows, onOpen }: { rows: MoveRecord[]; onOpen: (id: string) => void }) {
+function History({
+  rows,
+  openId,
+  onOpen,
+  onCancel,
+}: {
+  rows: MoveRecord[];
+  openId: string | null;
+  onOpen: (id: string | null) => void;
+  onCancel: (id: string) => void;
+}) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState(STATUS_OPTIONS[0]);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(30);
   const list = match(rows, query, (r) => [r.username, r.id], true).filter((r) => status === STATUS_OPTIONS[0] || r.status === status);
   const shown = list.slice((page - 1) * perPage, page * perPage);
+  const at = list.findIndex((r) => r.id === openId);
+  const open = at >= 0 ? list[at] : rows.find((r) => r.id === openId);
 
   return (
     <div className="rounded-lg border border-g-gray-200">
@@ -588,7 +624,8 @@ function History({ rows, onOpen }: { rows: MoveRecord[]; onOpen: (id: string) =>
               tabIndex={0}
               onClick={() => onOpen(r.id)}
               onKeyDown={(e) => e.key === "Enter" && onOpen(r.id)}
-              className="cursor-pointer border-b border-g-gray-200 text-sm leading-5 text-g-gray-800 hover:bg-g-gray-50"
+              aria-selected={r.id === openId}
+              className={`cursor-pointer border-b border-g-gray-200 text-sm leading-5 text-g-gray-800 ${r.id === openId ? "bg-g-blue-50" : "hover:bg-g-gray-50"}`}
             >
               <td className="h-[57px] truncate px-4 font-medium text-g-blue-600">{r.id}</td>
               <td className="truncate px-4">{r.username}</td>
@@ -616,6 +653,15 @@ function History({ rows, onOpen }: { rows: MoveRecord[]; onOpen: (id: string) =>
         }}
         className="rounded-b-lg bg-g-gray-50 p-4"
       />
+      {open && (
+        <DetailsPanel
+          record={open}
+          onPrev={at > 0 ? () => onOpen(list[at - 1].id) : undefined}
+          onNext={at >= 0 && at < list.length - 1 ? () => onOpen(list[at + 1].id) : undefined}
+          onClose={() => onOpen(null)}
+          onCancel={() => onCancel(open.id)}
+        />
+      )}
     </div>
   );
 }
