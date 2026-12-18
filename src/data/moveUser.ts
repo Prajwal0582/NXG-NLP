@@ -44,7 +44,7 @@ export const BLOCK = {
   sameAccount: "The source and destination accounts cannot be the same.",
 };
 
-export const MOVE_USERS: MoveCandidate[] = [
+const NAMED_USERS: MoveCandidate[] = [
   { username: "jsmith.insure", name: "John Smith", email: "john.smith@gmail.com", account: "John Smith", accountType: "Freemium", data: { saved: 6, imported: null, purchased: 2, exports: 4 } },
   // Same email, different username: why search is by username (PRD 5.2).
   { username: "jsmith.realty", name: "John Smith", email: "john.smith@gmail.com", account: "J Smith Realty", accountType: "Freemium", data: { saved: 2, imported: 1, purchased: 0, exports: 1 } },
@@ -54,12 +54,48 @@ export const MOVE_USERS: MoveCandidate[] = [
   { username: "tpatel", name: "Tara Patel", email: "tara.patel@smarthealth.com", account: "Smart Health", accountType: "Subscription", data: { saved: 9, imported: 2, purchased: 3, exports: 7 } },
 ];
 
-export const DESTINATIONS: DestinationAccount[] = [
+const FIRST = ["James", "John", "Jennifer", "Jessica", "Joseph", "Julia", "Jason", "Jacob", "Jasmine", "Juan", "Karen", "Kevin", "Laura", "Michael", "Nancy", "Olivia", "Paul", "Rachel", "Sarah", "Thomas"];
+const LAST = ["Johnson", "Jones", "Jackson", "Jenkins", "James", "Brown", "Davis", "Garcia", "Miller", "Moore", "Nguyen", "Parker", "Reed", "Turner", "Wright"];
+
+/** Volume for search: a one-letter search like "j" matches hundreds of users (user, 18 Dec). */
+const MORE_USERS: MoveCandidate[] = FIRST.flatMap((f, i) =>
+  LAST.map((l, j) => {
+    const n = (i * 7 + j * 3) % 10;
+    return {
+      username: `${f[0].toLowerCase()}${l.toLowerCase()}${n ? n : ""}`,
+      name: `${f} ${l}`,
+      email: `${f.toLowerCase()}.${l.toLowerCase()}@gmail.com`,
+      account: `${f} ${l}`,
+      accountType: "Freemium" as const,
+      data: { saved: (i + j) % 9, imported: null, purchased: (i * j) % 4, exports: (i + 2 * j) % 6 },
+    };
+  }),
+).filter((u, k, all) => !NAMED_USERS.some((x) => x.username === u.username) && all.findIndex((x) => x.username === u.username) === k);
+
+export const MOVE_USERS: MoveCandidate[] = [...NAMED_USERS, ...MORE_USERS];
+
+const NAMED_DESTINATIONS: DestinationAccount[] = [
   { name: "X Company", id: "25910318", type: "Subscription", active: true, sharing: "Share None" },
   { name: "Smart Health", id: "25910245", type: "Subscription", active: true, sharing: "Share All", members: ["tpatel"] },
   { name: "Northwind Insurance", id: "25910422", type: "Subscription", active: false, sharing: "Share None" },
   { name: "Blue Ridge Realty", id: "25910630", type: "Subscription", active: true, sharing: "Share None", maintenance: true },
   { name: "Maria Lopez", id: "25910511", type: "Freemium", active: true, sharing: "Share None" },
+];
+
+const COMPANY = ["Summit", "Harbor", "Pioneer", "Evergreen", "Keystone", "Lakeside", "Redwood", "Granite", "Meridian", "Beacon", "Cedar", "Atlas"];
+const KIND = ["Insurance", "Realty", "Health", "Logistics", "Dental", "Marketing"];
+
+export const DESTINATIONS: DestinationAccount[] = [
+  ...NAMED_DESTINATIONS,
+  ...COMPANY.flatMap((c, i) =>
+    KIND.map((k, j) => ({
+      name: `${c} ${k}`,
+      id: String(25911000 + i * 37 + j * 5),
+      type: "Subscription" as const,
+      active: (i + j) % 7 !== 3,
+      sharing: (i + j) % 4 === 0 ? ("Share All" as const) : ("Share None" as const),
+    })),
+  ),
 ];
 
 /** Why this user can't be moved, if anything (PRD 5.4). `history` adds moves made in this session. */

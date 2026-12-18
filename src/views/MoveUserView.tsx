@@ -5,12 +5,11 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowLeftIcon,
+  AngleIcon,
   Dropdown,
   InlineAlert,
   PrimaryButton,
   PrototypePanel,
-  Radio,
   SearchField,
   StatusChip,
   TablePagination,
@@ -20,6 +19,7 @@ import {
   type Tone,
 } from "../components/admin/AdminParts";
 import MoveEmail from "../components/admin/MoveEmail";
+import SearchSelect, { SelectedItem } from "../components/admin/SearchSelect";
 import {
   DESTINATIONS,
   FAILURE_REASON,
@@ -105,9 +105,9 @@ export default function MoveUserView({ start }: { start: MoveUserStart }) {
       {open ? (
         <RequestPage
           record={open}
-          onBack={() => {
+          onCrumb={(t) => {
             setOpenId(null);
-            setTab("history");
+            setTab(t);
           }}
           onCancel={() => end(open.id, "cancelled")}
         />
@@ -192,67 +192,84 @@ function MoveForm({
   const destIssue = user && dest ? destinationBlock(user, dest) : undefined;
   const ready = userOk && !!dest && !destIssue && !!role;
 
+  const userInput = useRef<HTMLDivElement>(null);
+  const destInput = useRef<HTMLDivElement>(null);
+  const refocus = (r: React.RefObject<HTMLDivElement | null>) => setTimeout(() => r.current?.querySelector("input")?.focus(), 0);
+
   return (
-    <div className="flex flex-col">
-      <FormSection title="User">
-        <SearchField
-          value={userQuery}
-          onChange={(v) => {
-            setUserQuery(v);
-            setUser(null);
-          }}
-          placeholder="Search by username"
-          className="h-10 w-[377px]"
-        />
-        {userQuery.trim() && (
-          <PickTable
-            name="move-user"
-            head={["Username", "Current account name", "Current account type"]}
-            empty="No user found with this username."
-            rows={users.map((u) => ({
-              id: u.username,
-              cells: [u.username, u.account, u.accountType],
-              selected: user?.username === u.username,
-              onSelect: () => setUser(u),
-            }))}
+    <div className="flex w-full max-w-[720px] flex-col">
+      <FormSection step={1} title="User" done={userOk}>
+        {user ? (
+          <SelectedItem
+            title={user.username}
+            meta={`${user.account} · ${user.accountType} · ${user.email}`}
+            error={!!userIssue}
+            changeLabel="Change user"
+            onChange={() => {
+              setUser(null);
+              refocus(userInput);
+            }}
           />
+        ) : (
+          <div ref={userInput}>
+            <SearchSelect
+              label="User"
+              query={userQuery}
+              onQuery={setUserQuery}
+              placeholder="Search by username"
+              empty="No user found with this username."
+              options={users.map((u) => ({ id: u.username, label: u.username, meta: `${u.account} · ${u.accountType}` }))}
+              onPick={(id) => {
+                const u = users.find((x) => x.username === id) ?? null;
+                setUser(u);
+                if (u) setUserQuery(u.username);
+              }}
+            />
+          </div>
         )}
         {userIssue && <InlineAlert tone="red">{userIssue}</InlineAlert>}
       </FormSection>
 
-      <FormSection title="Destination account">
-        <SearchField
-          value={destQuery}
-          onChange={(v) => {
-            setDestQuery(v);
-            setDest(null);
-          }}
-          placeholder="Search by account name or Account ID"
-          disabled={!userOk}
-          className="h-10 w-[377px]"
-        />
-        {userOk && destQuery.trim() && (
-          <PickTable
-            name="move-destination"
-            head={["Account name", "Account ID", "Account type", "Status"]}
-            empty="No account found."
-            rows={accounts.map((d) => ({
-              id: d.id,
-              cells: [
-                d.name,
-                d.id,
-                d.type,
-                <StatusChip key="s" tone={d.active ? "green" : "gray"}>{d.active ? "Active" : "Inactive"}</StatusChip>,
-              ],
-              selected: dest?.id === d.id,
-              onSelect: () => setDest(d),
-            }))}
+      <FormSection step={2} title="Destination account" done={!!dest && !destIssue} disabled={!userOk}>
+        {dest && userOk ? (
+          <SelectedItem
+            title={dest.name}
+            meta={`Account ID ${dest.id} · ${dest.type} · ${dest.active ? "Active" : "Inactive"} · ${dest.sharing}`}
+            error={!!destIssue}
+            changeLabel="Change destination account"
+            onChange={() => {
+              setDest(null);
+              setRole("");
+              refocus(destInput);
+            }}
           />
+        ) : (
+          <div ref={destInput}>
+            <SearchSelect
+              label="Destination account"
+              query={destQuery}
+              onQuery={setDestQuery}
+              placeholder="Search by account name or Account ID"
+              empty="No account found."
+              disabled={!userOk}
+              options={accounts.map((d) => ({
+                id: d.id,
+                label: d.name,
+                meta: `Account ID ${d.id} · ${d.type}`,
+                aside: <StatusChip tone={d.active ? "green" : "gray"}>{d.active ? "Active" : "Inactive"}</StatusChip>,
+              }))}
+              onPick={(id) => {
+                const d = accounts.find((x) => x.id === id) ?? null;
+                setDest(d);
+                if (d) setDestQuery(d.name);
+              }}
+            />
+          </div>
         )}
-        {destIssue && <InlineAlert tone="red">{destIssue}</InlineAlert>}
+        {userOk && destIssue && <InlineAlert tone="red">{destIssue}</InlineAlert>}
       </FormSection>
 
-      <FormSection title="Destination role">
+      <FormSection step={3} title="Destination role" done={!!role && ready} disabled={!userOk || !dest || !!destIssue}>
         <Dropdown
           label="Destination role"
           placeholder="Select role"
@@ -260,7 +277,7 @@ function MoveForm({
           options={ROLES}
           onChange={setRole}
           disabled={!userOk || !dest || !!destIssue}
-          className="w-[377px]"
+          className="w-full"
         />
       </FormSection>
 
@@ -277,65 +294,41 @@ function MoveForm({
   );
 }
 
-/** Same section pattern as Account Settings: 16px title, divider below. */
-function FormSection({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-4 border-b border-g-gray-200 py-6 first:pt-0">
-      <h2 className="text-base font-medium leading-6 text-g-gray-800">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-/** Search results with one selectable row (Genie data table, radio button). */
-function PickTable({
-  name,
-  head,
-  rows,
-  empty,
+/** Same section pattern as Account Settings (16px title, divider below), numbered so the order is clear. */
+function FormSection({
+  step,
+  title,
+  done = false,
+  disabled = false,
+  children,
 }: {
-  name: string;
-  head: string[];
-  rows: { id: string; cells: ReactNode[]; selected: boolean; onSelect: () => void }[];
-  empty: string;
+  step: number;
+  title: string;
+  done?: boolean;
+  disabled?: boolean;
+  children: ReactNode;
 }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-g-gray-200">
-      <table className="w-full table-fixed border-collapse text-left">
-        <colgroup>
-          <col className="w-[52px]" />
-          {head.map((h) => <col key={h} />)}
-        </colgroup>
-        <thead>
-          <tr className="h-10 border-b border-g-gray-200 bg-g-gray-100">
-            <th />
-            {head.map((h) => <Th key={h}>{h}</Th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr
-              key={r.id}
-              onClick={r.onSelect}
-              className={`cursor-pointer border-b border-g-gray-200 last:border-b-0 ${r.selected ? "bg-g-blue-50" : "hover:bg-g-gray-50"}`}
-            >
-              <td className="h-[57px] pl-4">
-                <label className="flex cursor-pointer rounded-full has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-g-blue-600 w-fit">
-                  <input type="radio" name={name} className="sr-only" checked={r.selected} onChange={r.onSelect} aria-label={`Select ${r.id}`} />
-                  <Radio selected={r.selected} size="md" />
-                </label>
-              </td>
-              {r.cells.map((c, i) => <td key={i} className="truncate px-4 text-sm leading-5 text-g-gray-800">{c}</td>)}
-            </tr>
-          ))}
-          {rows.length === 0 && (
-            <tr>
-              <td colSpan={head.length + 1} className="px-4 py-8 text-center text-sm text-g-gray-500">{empty}</td>
-            </tr>
+    <section className="flex flex-col gap-4 border-b border-g-gray-200 py-6 first:pt-0">
+      <h2 className={`flex items-center gap-3 text-base font-medium leading-6 ${disabled ? "text-g-gray-400" : "text-g-gray-800"}`}>
+        <span
+          aria-hidden
+          className={`flex size-6 items-center justify-center rounded-full text-xs font-medium leading-[18px] ${
+            done ? "bg-g-blue-600 text-g-white" : disabled ? "bg-g-gray-100 text-g-gray-400" : "bg-g-blue-100 text-g-blue-600"
+          }`}
+        >
+          {done ? (
+            <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3.5 8.5l3 3 6-7" />
+            </svg>
+          ) : (
+            step
           )}
-        </tbody>
-      </table>
-    </div>
+        </span>
+        {title}
+      </h2>
+      <div className="flex flex-col gap-4 pl-9">{children}</div>
+    </section>
   );
 }
 
@@ -451,7 +444,15 @@ function Details({ rows }: { rows: [string, ReactNode][] }) {
 
 /* ── One move request ────────────────────────────────────────── */
 
-function RequestPage({ record: r, onBack, onCancel }: { record: MoveRecord; onBack: () => void; onCancel: () => void }) {
+function RequestPage({
+  record: r,
+  onCrumb,
+  onCancel,
+}: {
+  record: MoveRecord;
+  onCrumb: (tab: "new" | "history") => void;
+  onCancel: () => void;
+}) {
   const rows: [string, ReactNode][] = [
     ["Username", r.username],
     ["Email address", r.email],
@@ -466,19 +467,25 @@ function RequestPage({ record: r, onBack, onCancel }: { record: MoveRecord; onBa
   if (r.manualAction) rows.push(["Required manual action", r.manualAction]);
 
   return (
-    <div className="flex min-h-full flex-col gap-6 p-10">
-      <div className="flex w-full items-start gap-2 border-b border-g-gray-200 pb-4">
-        <button type="button" onClick={onBack} aria-label="Back to Move history" className="mt-[5px] text-g-gray-600 hover:text-g-gray-800">
-          <ArrowLeftIcon />
-        </button>
-        <div className="flex flex-1 flex-col gap-2">
-          <div className="flex items-center gap-3">
-            <h1 className="text-[20px] font-medium leading-[30px] text-g-gray-800">{r.id}</h1>
-            <StatusChip tone={STATUS_TONE[r.status]}>{r.status}</StatusChip>
+    <div className="flex min-h-full flex-col gap-6 px-10 pt-6 pb-10">
+      <div className="flex w-full flex-col gap-3 border-b border-g-gray-200 pb-4">
+        <Breadcrumb
+          items={[
+            { label: "Move User", onClick: () => onCrumb("new") },
+            { label: "Move history", onClick: () => onCrumb("history") },
+            { label: r.id },
+          ]}
+        />
+        <div className="flex items-start gap-4">
+          <div className="flex flex-1 flex-col gap-2">
+            <div className="flex items-center gap-3">
+              <h1 className="text-[20px] font-medium leading-[30px] text-g-gray-800">{r.id}</h1>
+              <StatusChip tone={STATUS_TONE[r.status]}>{r.status}</StatusChip>
+            </div>
+            <p className="text-base leading-6 text-g-gray-500">{r.username}</p>
           </div>
-          <p className="text-base leading-6 text-g-gray-500">{r.username}</p>
+          {r.status === "In Progress" && <SecondaryMd onClick={onCancel}>Cancel move</SecondaryMd>}
         </div>
-        {r.status === "In Progress" && <SecondaryMd onClick={onCancel}>Cancel move</SecondaryMd>}
       </div>
 
       <div className="flex w-full max-w-[880px] flex-col gap-6">
@@ -496,6 +503,32 @@ function RequestPage({ record: r, onBack, onCancel }: { record: MoveRecord; onBa
         <Details rows={rows} />
       </div>
     </div>
+  );
+}
+
+/** Where you are: Move User › Move history › the request. Built from NXG tokens: the NXG libraries have no breadcrumb. */
+function Breadcrumb({ items }: { items: { label: string; onClick?: () => void }[] }) {
+  return (
+    <nav aria-label="Breadcrumb">
+      <ol className="flex flex-wrap items-center gap-1 text-sm leading-5">
+        {items.map((it, i) => (
+          <li key={it.label} className="flex items-center gap-1">
+            {i > 0 && (
+              <span aria-hidden className="flex text-g-gray-400 [&_svg]:size-4">
+                <AngleIcon dir="right" />
+              </span>
+            )}
+            {it.onClick ? (
+              <button type="button" onClick={it.onClick} className="rounded text-g-gray-600 hover:text-g-blue-600 hover:underline">
+                {it.label}
+              </button>
+            ) : (
+              <span aria-current="page" className="font-medium text-g-gray-800">{it.label}</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
   );
 }
 
@@ -557,7 +590,7 @@ function History({ rows, onOpen }: { rows: MoveRecord[]; onOpen: (id: string) =>
               onKeyDown={(e) => e.key === "Enter" && onOpen(r.id)}
               className="cursor-pointer border-b border-g-gray-200 text-sm leading-5 text-g-gray-800 hover:bg-g-gray-50"
             >
-              <td className="h-[57px] truncate px-4">{r.id}</td>
+              <td className="h-[57px] truncate px-4 font-medium text-g-blue-600">{r.id}</td>
               <td className="truncate px-4">{r.username}</td>
               <td className="truncate px-4">{r.source}</td>
               <td className="truncate px-4">{r.destination}</td>
