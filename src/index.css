@@ -208,3 +208,10 @@ body {
   background-clip: text;
   color: transparent;
 }
+
+/* MIT · Saved lists banner: ring around the close button empties while the closing message shows */
+@keyframes banner-countdown {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: var(--ring); }
+}
+.banner-countdown { animation: banner-countdown linear forwards; }
