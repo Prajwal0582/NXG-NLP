@@ -399,7 +399,11 @@ export default function App() {
   const SAMPLE_SEARCH: SearchSnapshot = { term: "Restaurants", kind: "industry" };
   const SAMPLE_SEARCH_RECORDS = 37_610;
 
+  /** Bumped on every scenario pick so Saved lists starts fresh (e.g. the MIT banner shows again after it was closed). */
+  const [scenarioRun, setScenarioRun] = useState(0);
+
   function jumpTo(id: ScenarioJumpId) {
+    setScenarioRun((n) => n + 1);
     setFabCurrent(id === "reset" ? null : id);
     const list = INITIAL_SAVED_LISTS[0];
     switch (id) {
@@ -825,6 +829,7 @@ export default function App() {
       case "saved-lists":
         return (
           <SavedListsView
+            key={scenarioRun}
             scenario={scenario}
             onStartAISearch={() => setView("landing")}
             justSavedListName={justSavedListName}
