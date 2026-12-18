@@ -157,7 +157,7 @@ export const SCENARIO_GROUPS: ScenarioGroup[] = [
       { id: "mit-1.2", code: "M1b", label: "Additional services — Saved lists banner", hint: "Banner on Saved lists → services drawer", ready: true },
       { id: "mit-2.1", code: "M2", label: "Buyer Intent card — Manual Search results", hint: "Freemium, Restaurants search run; card → details → Pro checkout", ready: true },
       { id: "mit-3.1", code: "M3a", label: "What next? — after Manual Search save", hint: "Results ready; use Save list", ready: true },
-      { id: "mit-3.2", code: "M3b", label: "What next? — after Smart Search save", hint: "A result is open; use Save list (first save: tour, then pop-up)", ready: true },
+      { id: "mit-3.2", code: "M3b", label: "What next? — after Smart Search save", hint: "A result is open; use Save list (no tour in MIT)", ready: true },
     ],
   },
   {

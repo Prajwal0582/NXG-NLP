@@ -571,7 +571,6 @@ export default function App() {
         return;
       case "mit-3.2":
         setupMit("freemium-20", 19);
-        clearSavedListEducation();
         openResult(SAMPLE_PROMPT, true);
         return;
       case "mu-1": openMoveUser("start"); return;
@@ -676,14 +675,15 @@ export default function App() {
   }, []);
 
   function confirmSaveList(name: string) {
-    const showEducation = !hasCompletedSavedListEducation();
+    // MIT scenarios skip the first-save tour: the "What next?" pop-up follows the save directly (user, 18 Dec).
+    const showEducation = !mitOn && !hasCompletedSavedListEducation();
     setSaveListModalOpen(false);
     setListSaved(true);
     setJustSavedListName(name);
     // The list joins Saved lists (it shows as "Saving list" first, then as a normal card).
     const sc = resolveScenario(submittedPrompt);
     const id = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`;
-    // MIT: "What next?" opens once the saving card completes (and after the first-save tour).
+    // MIT: "What next?" opens once the saving card completes.
     if (mitOn) startPostSave({ id, name, records: sc.totalMatches, dataset: searchDataset === "consumer" ? "consumer" : "business" });
     setSavedLists((lists) => [
       {
