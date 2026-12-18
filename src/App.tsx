@@ -59,6 +59,7 @@ type PostSaveUiPhase =
 import { DirectMailView, EmailCampaignView, TasksView } from "./views/wireless/WirelessViews";
 import MoveUserView, { type MoveUserStart } from "./views/MoveUserView";
 import { MOVED_USER, MOVED_USER_LISTS } from "./data/moveUser";
+import { SHARE_VIEW } from "./data/shareView";
 
 function getInitialPrompts(scenario: UserScenario): number {
   switch (scenario) {
@@ -401,8 +402,16 @@ export default function App() {
 
   /** Bumped on every scenario pick so Saved lists starts fresh (e.g. the MIT banner shows again after it was closed). */
   const [scenarioRun, setScenarioRun] = useState(0);
+  // MIT share link (?view=mit): open on the first MIT scenario.
+  useEffect(() => {
+    // After mount: jumpTo uses flushSync, which React refuses inside an effect.
+    if (SHARE_VIEW === "mit") queueMicrotask(() => jumpTo("mit-1.1"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  function jumpTo(id: ScenarioJumpId) {
+  function jumpTo(requested: ScenarioJumpId) {
+    // MIT share link: "Start over" goes back to the first MIT scenario.
+    const id: ScenarioJumpId = SHARE_VIEW === "mit" && requested === "reset" ? "mit-1.1" : requested;
     setScenarioRun((n) => n + 1);
     setFabCurrent(id === "reset" ? null : id);
     const list = INITIAL_SAVED_LISTS[0];

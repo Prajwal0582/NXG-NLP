@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faLayerGroup, faMagnifyingGlass, faRotateLeft, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { SCENARIO_GROUPS, type ScenarioJumpId } from "../data/prototypeScenarios";
 import { PRESETS, useMcpAwareness } from "../data/mcpAwareness";
+import { SHARE_GROUP, SHARE_VIEW } from "../data/shareView";
 
 export interface DesignOption {
   id: string;
@@ -24,7 +25,8 @@ interface ScenarioFabProps {
  * jump straight to it inside the product, plus the open design options and MCP awareness.
  */
 export default function ScenarioFab({ current, onJump, designOptions }: ScenarioFabProps) {
-  const [open, setOpen] = useState(false);
+  // A share link opens with the panel showing, so the reviewer sees what they can open.
+  const [open, setOpen] = useState(SHARE_VIEW !== null);
   const [query, setQuery] = useState("");
   const panelRef = useRef<HTMLDivElement>(null);
   const mcp = useMcpAwareness();
@@ -47,8 +49,10 @@ export default function ScenarioFab({ current, onJump, designOptions }: Scenario
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return SCENARIO_GROUPS;
-    return SCENARIO_GROUPS.map((g) => ({
+    const only = SHARE_VIEW ? SHARE_GROUP[SHARE_VIEW] : null;
+    const all = only ? SCENARIO_GROUPS.filter((g) => g.title === only) : SCENARIO_GROUPS;
+    if (!q) return all;
+    return all.map((g) => ({
       ...g,
       items: g.items.filter((i) => `${i.code} ${i.label} ${i.hint} ${g.title}`.toLowerCase().includes(q)),
     })).filter((g) => g.items.length > 0);
@@ -144,7 +148,7 @@ export default function ScenarioFab({ current, onJump, designOptions }: Scenario
             ))}
             {groups.length === 0 && <p className="px-4 py-6 text-center text-xs text-g-gray-500">No scenarios match “{query}”.</p>}
 
-            {!query && (
+            {!query && !SHARE_VIEW && (
               <div className="mx-4 mb-3 mt-1 flex flex-col gap-2.5 border-t border-g-gray-200 pt-3">
                 <p className="text-[11px] font-semibold uppercase leading-4 tracking-[0.04em] text-g-gray-500">Prototype options</p>
                 {designOptions.map((o) => (
