@@ -7,7 +7,7 @@ import Toast from "../Toast";
 
 const EVENT = "sg-services-notice";
 
-export const SERVICES_BANNER_CLOSED = "You can still explore services anytime from Help, at the bottom right of your screen.";
+export const SERVICES_BANNER_CLOSED = "You can still explore services anytime from the Knowledge hub, on the right of your screen.";
 
 export function notifyServices(message: string) {
   window.dispatchEvent(new CustomEvent(EVENT, { detail: message }));
