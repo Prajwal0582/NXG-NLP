@@ -1,18 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ADDITIONAL_SERVICES,
   trackAdditionalServices,
   type AdditionalServiceCardId,
   type AdditionalServicesEventProps,
 } from "../data/additionalServices";
-import { InlineAlert, Radio } from "./admin/AdminParts";
+import { Checkbox, InlineAlert } from "./admin/AdminParts";
 import { Button, IconTile, PhoneLink, RequestReceived, useDialog } from "./mit/MitParts";
 import { SERVICE_ICONS } from "./mit/serviceIcons";
 
 type Source = NonNullable<AdditionalServicesEventProps["source"]>;
 
 /**
- * Explore services: bottom drawer. Same cards and selection as "What would you like to do next with this list?",
+ * Explore services: bottom drawer. Same cards as "What would you like to do next with this list?", but several can be
+ * picked (checkboxes, user 18 Dec),
  * then Request a call → "Request received" in the same drawer, at the same height (user, 18 Dec).
  * Buttons sit top right, no close button; the backdrop and Escape still close it (Pratik, 18 Dec).
  */
@@ -28,13 +29,12 @@ export default function AdditionalServicesDrawer({
   initialService?: AdditionalServiceCardId | null;
   onClose: () => void;
 }) {
-  const [selected, setSelected] = useState<AdditionalServiceCardId | null>(initialService);
+  const [selected, setSelected] = useState<AdditionalServiceCardId[]>(initialService ? [initialService] : []);
   const [view, setView] = useState<"services" | "sent">("services");
   const [busy, setBusy] = useState(false);
   const [closing, setClosing] = useState(false);
   /** Height of the services view, kept for the confirmation so the drawer doesn't jump. */
   const [height, setHeight] = useState<number | null>(null);
-  const group = useRef<HTMLDivElement>(null);
 
   function close() {
     if (closing || busy) return;
@@ -52,24 +52,15 @@ export default function AdditionalServicesDrawer({
   }, []);
 
   async function request() {
-    if (!selected || busy) return;
+    if (!selected.length || busy) return;
     setBusy(true);
-    trackAdditionalServices("service_request_submitted", { service: selected, source });
+    trackAdditionalServices("service_request_submitted", { services: selected, source });
     await new Promise((r) => setTimeout(r, 650));
     setHeight(ref.current?.offsetHeight ?? null);
     setBusy(false);
     setView("sent");
   }
 
-  function onArrow(e: React.KeyboardEvent) {
-    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-    if (!step) return;
-    e.preventDefault();
-    const at = ADDITIONAL_SERVICES.findIndex((s) => s.id === selected);
-    const next = at < 0 ? 0 : (at + step + ADDITIONAL_SERVICES.length) % ADDITIONAL_SERVICES.length;
-    setSelected(ADDITIONAL_SERVICES[next].id);
-    group.current?.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus();
-  }
 
   return (
     <div className="fixed inset-0 z-[90]">
@@ -106,22 +97,21 @@ export default function AdditionalServicesDrawer({
               </div>
               <div className="flex shrink-0 gap-3">
                 <Button onClick={close} disabled={busy}>Cancel</Button>
-                <Button primary onClick={request} disabled={!selected || busy}>Request a call</Button>
+                <Button primary onClick={request} disabled={!selected.length || busy}>Request a call</Button>
               </div>
             </div>
 
             <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pb-6 sm:px-8">
-              <div ref={group} role="radiogroup" aria-label="Service" onKeyDown={onArrow} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {ADDITIONAL_SERVICES.map((s, i) => {
-                  const on = selected === s.id;
+              <div role="group" aria-label="Services" className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {ADDITIONAL_SERVICES.map((s) => {
+                  const on = selected.includes(s.id);
                   return (
                     <button
                       key={s.id}
                       type="button"
-                      role="radio"
+                      role="checkbox"
                       aria-checked={on}
-                      tabIndex={on || (!selected && i === 0) ? 0 : -1}
-                      onClick={() => setSelected(s.id)}
+                      onClick={() => setSelected((list) => (on ? list.filter((id) => id !== s.id) : [...list, s.id]))}
                       className={`flex items-start gap-4 rounded-lg border p-4 text-left transition-colors ${
                         on ? "border-g-blue-600 bg-g-blue-50" : "border-g-gray-200 bg-g-white hover:bg-g-gray-50"
                       }`}
@@ -131,7 +121,7 @@ export default function AdditionalServicesDrawer({
                         <span className="flex min-h-7 items-center text-base font-medium leading-6 text-g-gray-800">{s.title}</span>
                         <span className="text-sm leading-5 text-g-gray-600">{s.detailedDescription}</span>
                       </span>
-                      <Radio selected={on} size="md" />
+                      <Checkbox checked={on} size="md" />
                     </button>
                   );
                 })}

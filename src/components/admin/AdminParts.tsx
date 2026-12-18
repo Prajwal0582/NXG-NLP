@@ -37,6 +37,23 @@ export function CheckboxLabel({ label, checked, onChange }: { label: string; che
   );
 }
 
+/** Checkbox visual only (the card around it is the control), same look as CheckboxLabel. md = 20px. */
+export function Checkbox({ checked, size }: { checked: boolean; size: "sm" | "md" }) {
+  return (
+    <span
+      className={`flex shrink-0 items-center justify-center border ${size === "md" ? "size-5 rounded-md" : "size-4 rounded"} ${
+        checked ? "border-g-blue-600 bg-g-blue-100 text-g-blue-600" : "border-g-gray-300 bg-g-white"
+      }`}
+    >
+      {checked && (
+        <svg viewBox="0 0 10 10" fill="none" className={size === "md" ? "size-3" : "size-2.5"} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M2 5.2l2 2 4-4.4" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
 export function Radio({ selected, size }: { selected: boolean; size: "sm" | "md" }) {
   return (
     <span

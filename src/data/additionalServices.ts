@@ -172,6 +172,8 @@ export type AdditionalServicesEvent =
 
 export interface AdditionalServicesEventProps {
   service?: AdditionalServiceCardId | ServiceInterestId | "shared";
+  /** Services drawer: every service picked when Request a call was sent. */
+  services?: AdditionalServiceCardId[];
   database_mode?: "business" | "consumer";
   source?: "nlp_landing_page" | "saved_lists_notification" | "knowledge_hub";
   current_search_present?: boolean;
