@@ -23,6 +23,8 @@ import WelcomeModal from "./components/WelcomeModal";
 import OnboardingScreen from "./views/OnboardingScreen";
 
 import ScenarioFab from "./components/ScenarioFab";
+import HelpPanel from "./components/mit/HelpPanel";
+import ServicesNotice from "./components/mit/ServicesNotice";
 import { SAMPLE_PROMPT, SLOW_PROMPT, LOW_COUNT_PROMPT, HIGH_COUNT_PROMPT, type ScenarioJumpId } from "./data/prototypeScenarios";
 import LandingView from "./views/LandingView";
 import ResultsView from "./views/ResultsView";
@@ -1391,6 +1393,9 @@ export default function App() {
       {exportToast && <ExportStartedToast {...exportToast} onClose={() => setExportToast(null)} />}
       <McpWhatsNewCard suppressed={!awarenessCalm} />
     </div>
+    {/* MIT only: help widget mock and the services confirmation. */}
+    {mitOn && <HelpPanel />}
+    {mitOn && <ServicesNotice />}
     {fabElement}
     </>
   );

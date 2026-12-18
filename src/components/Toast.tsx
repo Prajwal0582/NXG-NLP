@@ -4,6 +4,8 @@ interface ToastProps {
   message: string;
   type?: "success" | "info";
   onClose: () => void;
+  /** Stacking order; above dialogs when shown from one. */
+  z?: string;
 }
 
 function LightningIcon() {
@@ -14,14 +16,14 @@ function LightningIcon() {
   );
 }
 
-export default function Toast({ message, onClose }: ToastProps) {
+export default function Toast({ message, onClose, z = "z-50" }: ToastProps) {
   useEffect(() => {
     const t = setTimeout(onClose, 3500);
     return () => clearTimeout(t);
   }, [onClose]);
 
   return (
-    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 animate-fade-in">
+    <div className={`fixed top-4 left-1/2 -translate-x-1/2 ${z} animate-fade-in`}>
       <div className="flex items-center gap-3 bg-[#475467] text-white text-sm font-medium pl-4 pr-3 py-4 rounded-lg shadow-lg max-w-[calc(100vw-32px)] sm:min-w-[400px]">
         <LightningIcon />
         <span className="flex-1">{message}</span>

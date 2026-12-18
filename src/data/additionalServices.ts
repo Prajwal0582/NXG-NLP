@@ -173,7 +173,7 @@ export type AdditionalServicesEvent =
 export interface AdditionalServicesEventProps {
   service?: AdditionalServiceCardId | ServiceInterestId | "shared";
   database_mode?: "business" | "consumer";
-  source?: "nlp_landing_page" | "saved_lists_notification";
+  source?: "nlp_landing_page" | "saved_lists_notification" | "help_panel";
   current_search_present?: boolean;
   saved_list_count?: number;
   user_plan?: string;

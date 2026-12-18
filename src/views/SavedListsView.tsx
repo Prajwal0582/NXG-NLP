@@ -12,6 +12,7 @@ import sparkle12 from "../assets/icon-sparkle-12.svg";
 import { McpSavedListsBanner } from "../components/mcp/McpSurfaces";
 import SavedListsServicesNotification from "../components/SavedListsServicesNotification";
 import AdditionalServicesDrawer from "../components/AdditionalServicesDrawer";
+import { notifyServices, SERVICES_BANNER_CLOSED } from "../components/mit/ServicesNotice";
 import {
   dismissServicesNotification,
   isServicesNotificationDismissed,
@@ -1087,6 +1088,7 @@ export default function SavedListsView({
                 onDismiss={() => {
                   dismissServicesNotification();
                   setServicesNotifDismissed(true);
+                  notifyServices(SERVICES_BANNER_CLOSED);
                 }}
               />
             </div>

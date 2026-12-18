@@ -7,8 +7,7 @@ import AiIcon from "../components/AiIcon";
 import { InputFootnote } from "../components/SmartSearchParts";
 import { useIsMobile } from "../hooks/useMedia";
 import AdditionalServicesPanel from "../components/AdditionalServicesPanel";
-import AdditionalServicesContactModal from "../components/AdditionalServicesContactModal";
-import type { ServiceInterestId } from "../data/additionalServices";
+import { requestServiceCall } from "../components/mit/ServicesNotice";
 
 interface LandingViewProps {
   scenario: UserScenario;
@@ -60,23 +59,6 @@ export default function LandingView({
   databaseMode = "business",
 }: LandingViewProps) {
   const [input, setInput] = useState("");
-  const [contactOpen, setContactOpen] = useState(false);
-  const [preselectedInterests, setPreselectedInterests] = useState<ServiceInterestId[]>([]);
-  const contactTriggerRef = useRef<HTMLElement | null>(null);
-
-  function openServicesContact(payload: { interests: ServiceInterestId[]; triggerEl: HTMLElement | null }) {
-    contactTriggerRef.current = payload.triggerEl;
-    setPreselectedInterests(payload.interests);
-    setContactOpen(true);
-  }
-
-  function closeServicesContact() {
-    setContactOpen(false);
-    requestAnimationFrame(() => {
-      contactTriggerRef.current?.focus?.();
-      contactTriggerRef.current = null;
-    });
-  }
   const inputRef = useRef<HTMLInputElement>(null);
   // Even when the free allowance is used up, the composer and suggestion chips
   // stay live so a click/submit still routes to the chat, where the upgrade
@@ -147,19 +129,10 @@ export default function LandingView({
     <AdditionalServicesPanel
       databaseMode={databaseMode}
       currentSearchPresent={input.trim().length > 0}
-      onRequestCall={({ interests, triggerEl }) => openServicesContact({ interests, triggerEl })}
+      onRequestCall={({ cardId }) => requestServiceCall(cardId, "nlp_landing_page")}
     />
   ) : null;
 
-  const contactModal = mit && contactOpen ? (
-    <AdditionalServicesContactModal
-      databaseMode={databaseMode}
-      currentSearchPresent={input.trim().length > 0}
-      currentSearch={input.trim() || undefined}
-      initialInterests={preselectedInterests}
-      onClose={closeServicesContact}
-    />
-  ) : null;
 
   // Mobile 375: chat-first — Manual Search + History top-right, greeting + intro + chips, input docked (read-me).
   if (isMobile) {
@@ -193,7 +166,6 @@ export default function LandingView({
             <InputFootnote />
           </div>
         </div>
-        {contactModal}
       </div>
     );
   }
@@ -257,7 +229,6 @@ export default function LandingView({
         {/* MIT · Secondary services — wider, shifted lower so NLP remains the hero */}
         {mit && <div className="mt-[132px] w-full max-w-[1280px] pb-4 sm:mt-[140px]">{servicesPanel}</div>}
       </div>
-      {contactModal}
     </div>
   );
 }
